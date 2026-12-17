@@ -22,10 +22,10 @@ export function Dots({ label, value, max = 6, square, onChange }: { label: strin
   )
 }
 
-export const Field = ({ label, value, onChange, numeric }: { label: string; value: string | number; onChange: (v: string) => void; numeric?: boolean }) => (
+export const Field = ({ label, value, onChange }: { label: string; value: string | number; onChange: (v: string) => void }) => (
   <label className="flex items-end gap-2">
     <span className="shrink-0">{label}:</span>
-    <input className={line} type={numeric ? 'number' : 'text'} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input className={line} value={value} onChange={(e) => onChange(e.target.value)} />
   </label>
 )
 
@@ -78,7 +78,7 @@ export function Traits<T extends { id: string; nome: string; valor: number }>({ 
   )
 }
 
-export type Column = { key: string; title: string; numeric?: boolean }
+export type Column = { key: string; title: string }
 
 export function Table<T extends { id: string }>({ columns, items, min, blank, onChange, addable }: ListProps<T> & { columns: Column[]; addable?: boolean }) {
   return (
@@ -90,9 +90,9 @@ export function Table<T extends { id: string }>({ columns, items, min, blank, on
             <tr key={i}>
               {columns.map((c) => (
                 <td key={c.key} className="px-1">
-                  <input aria-label={`${c.title} ${i + 1}`} className={line} type={c.numeric ? 'number' : 'text'}
+                  <input aria-label={`${c.title} ${i + 1}`} className={line}
                     value={String((row as Record<string, unknown>)[c.key] || '')}
-                    onChange={(e) => onChange(edit(items, i, blank, { [c.key]: c.numeric ? Math.min(10, Math.max(0, Math.trunc(Number(e.target.value)))) : e.target.value } as Partial<T>))} />
+                    onChange={(e) => onChange(edit(items, i, blank, { [c.key]: e.target.value } as Partial<T>))} />
                 </td>
               ))}
             </tr>

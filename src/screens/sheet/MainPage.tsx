@@ -102,7 +102,7 @@ export function MainPage({ f, set }: PageProps) {
             <Field label="Nome" value={f.humanidade.caminho} onChange={(v) => set((d) => { d.humanidade.caminho = v })} />
             <Dots label="Caminho" max={10} value={f.humanidade.valor} onChange={(v) => set((d) => { d.humanidade.valor = v })} />
             <Field label="Atitude" value={f.humanidade.atitude} onChange={(v) => set((d) => { d.humanidade.atitude = v })} />
-            <Field label="Modificador" numeric value={f.humanidade.modificador || ''} onChange={(v) => set((d) => { d.humanidade.modificador = Number(v) })} />
+            <Field label="Modificador" value={f.humanidade.modificador || ''} onChange={(v) => set((d) => { d.humanidade.modificador = v })} />
           </Section>
           <Section title="Vontade">
             <Dots label="Vontade permanente" max={10} value={f.vontade.permanente} onChange={(v) => set((d) => { d.vontade.permanente = v })} />

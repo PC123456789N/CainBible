@@ -4,11 +4,13 @@ import { ATRIBUTOS, HABILIDADES, VIRTUDES } from './catalogo'
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
 const pontos = z.number().int().min(0).max(10)
+// aceita os números de fichas antigas e converte para texto
+const texto = z.union([z.string(), z.number()]).transform((v) => (v ? String(v) : ''))
 const textos = <K extends string>(...chaves: K[]) =>
   z.object(Object.fromEntries(chaves.map((c) => [c, z.string()])) as Record<K, z.ZodString>)
 const lista = <S extends z.ZodRawShape>(forma: S) => z.array(z.object({ id: z.string(), ...forma }))
 const tracos = lista({ nome: z.string(), valor: pontos })
-const meritos = lista({ nome: z.string(), tipo: z.string(), pontos: z.number() })
+const meritos = lista({ nome: z.string(), tipo: z.string(), pontos: texto })
 
 const idsAtributos = [...ATRIBUTOS.fisico, ...ATRIBUTOS.social, ...ATRIBUTOS.mental]
 const idsHabilidades = [...HABILIDADES.talentos, ...HABILIDADES.pericias, ...HABILIDADES.conhecimentos]
@@ -27,15 +29,15 @@ export const fichaSchema = z.object({
   caminhos: tracos,
   outrosTracos: tracos,
   anotacoesTracos: z.string(),
-  humanidade: z.object({ caminho: z.string(), valor: pontos, atitude: z.string(), modificador: z.number() }),
+  humanidade: z.object({ caminho: z.string(), valor: pontos, atitude: z.string(), modificador: texto }),
   vontade: z.object({ permanente: pontos, atual: pontos }),
   sangueAtual: z.number().int().min(0).max(50),
   vida: z.array(z.enum(['', 'contundente', 'letal', 'agravado'])).length(7),
   fraquezas: z.string(),
   meritos,
   defeitos: meritos,
-  rituais: lista({ nome: z.string(), nivel: pontos }),
-  experiencia: z.object({ total: z.number(), gasto: z.number(), gastoEm: z.string() }),
+  rituais: lista({ nome: z.string(), nivel: texto }),
+  experiencia: z.object({ total: texto, gasto: texto, gastoEm: z.string() }),
   desarranjos: z.string(),
   armas: lista(textos('nome', 'dificuldade', 'dano', 'alcance', 'cadencia', 'pente', 'oculta').shape),
   armadura: textos('tipo', 'classificacao', 'penalidade', 'descricao'),
@@ -67,13 +69,13 @@ export function novaFicha(nome = 'Nova ficha'): Ficha {
     habilidadesExtras: [],
     virtudes: preencher(VIRTUDES, 1),
     disciplinas: [], antecedentes: [], caminhos: [], outrosTracos: [], anotacoesTracos: '',
-    humanidade: { caminho: 'Humanidade', valor: 2, atitude: '', modificador: 0 },
+    humanidade: { caminho: 'Humanidade', valor: 2, atitude: '', modificador: '' },
     vontade: { permanente: 1, atual: 1 },
     sangueAtual: 0,
     vida: ['', '', '', '', '', '', ''],
     fraquezas: '',
     meritos: [], defeitos: [], rituais: [],
-    experiencia: { total: 0, gasto: 0, gastoEm: '' },
+    experiencia: { total: '0', gasto: '0', gastoEm: '' },
     desarranjos: '',
     armas: [],
     armadura: vazios(s.armadura),
