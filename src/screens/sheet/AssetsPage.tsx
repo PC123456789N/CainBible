@@ -1,6 +1,6 @@
-import { Area, line, Section, Sub, type PageProps } from '../../components/controls'
+import { Area, Section, Sub, type PageProps } from '../../components/controls'
 
-const BACKGROUNDS = [['aliados', 'Aliados'], ['mentor', 'Mentor'], ['contatos', 'Contatos'], ['recursos', 'Recursos'], ['fama', 'Fama'], ['lacaios', 'Lacaios'], ['rebanho', 'Rebanho'], ['status', 'Status'], ['influencia', 'Influência'], ['outro', 'Outro']] as const
+const BACKGROUNDS = [['aliados', 'Aliados'], ['mentor', 'Mentor'], ['contatos', 'Contatos'], ['recursos', 'Recursos'], ['fama', 'Fama'], ['lacaios', 'Lacaios'], ['rebanho', 'Rebanho'], ['status', 'Status'], ['influencia', 'Influência']] as const
 const ASSETS = [['equipado', 'Equipamento (equipado)'], ['adquirido', 'Equipamento (adquirido)'], ['camposDeCaca', 'Campos de caça'], ['veiculos', 'Veículos']] as const
 
 export function AssetsPage({ f, set }: PageProps) {
@@ -11,7 +11,6 @@ export function AssetsPage({ f, set }: PageProps) {
           {BACKGROUNDS.map(([k, label]) => (
             <div key={k}>
               <Sub>{label}</Sub>
-              {k === 'outro' && <input className={line} placeholder="Nome do outro antecedente" value={f.outroNome ?? ''} onChange={(e) => set((d) => { d.outroNome = e.target.value })} />}
               <Area label={label} value={f.antecedentesExpandidos[k]} onChange={(v) => set((d) => { d.antecedentesExpandidos[k] = v })} />
             </div>
           ))}

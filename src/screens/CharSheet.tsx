@@ -13,7 +13,7 @@ const TABS = [['Ficha', MainPage], ['Combate', CombatPage], ['Posses', AssetsPag
 export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   const data = useFichas((s) => s.fichas[id])
   const alterar = useFichas((s) => s.alterar)
-  const [tab, setTab] = useState(0)
+  const [tab, setTab] = useState(() => Number(localStorage.getItem(`aba:${id}`)) || 0)
   const Page = TABS[tab][1]
   const set = (fn: (f: Ficha) => void) => alterar(id, fn)
 
@@ -47,7 +47,7 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
 
       <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t-4 border-red-900 bg-amber-50 sm:static sm:border-t-0 sm:bg-transparent">
         {TABS.map(([name], i) => (
-          <button key={name} aria-current={tab === i} onClick={() => { setTab(i); scrollTo(0, 0) }}
+          <button key={name} aria-current={tab === i} onClick={() => { setTab(i); localStorage.setItem(`aba:${id}`, String(i)); scrollTo(0, 0) }}
             className={`flex-1 border-b-4 py-3 font-title sm:flex-none sm:px-5 ${tab === i ? 'border-red-900' : 'border-transparent text-stone-600'}`}>{name}</button>
         ))}
       </nav>
