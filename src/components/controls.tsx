@@ -1,13 +1,30 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { novoId, type Ficha } from '../ficha/schema'
 import { botao, Title } from './ui'
 
 export type PageProps = { f: Ficha; set: (fn: (f: Ficha) => void) => void }
 export const line = 'w-full min-w-0 border-b border-stone-900 bg-transparent py-1'
 
-export const Section = ({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) => (
-  <section className={`space-y-2 ${className}`}><Title>{title}</Title>{children}</section>
-)
+export function Section({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
+  const key = `secao:${title}`
+  const [open, setOpen] = useState(() => localStorage.getItem(key) !== 'false')
+
+  return (
+    <details open={open} className={`group ${className}`}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open)
+        localStorage.setItem(key, String(e.currentTarget.open))
+      }}>
+      <summary className="cursor-pointer list-none select-none focus-visible:outline-2 focus-visible:outline-red-700 [&::-webkit-details-marker]:hidden">
+        <Title>
+          {title} <span aria-hidden className="inline-block text-red-900 transition-transform group-not-open:-rotate-90">▾</span>
+        </Title>
+      </summary>
+      <div className="space-y-2 pt-2">{children}</div>
+    </details>
+  )
+}
+
 export const Sub = ({ children }: { children: ReactNode }) => <h3 className="text-center font-title text-lg uppercase">{children}</h3>
 
 export function Dots({ label, value, max = 6, square, onChange }: { label: string; value: number; max?: number; square?: boolean; onChange: (v: number) => void }) {
