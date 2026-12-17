@@ -73,9 +73,6 @@ export function MainPage({ f, set }: PageProps) {
           {(['talentos', 'pericias', 'conhecimentos'] as const).map((g) => (
             <div key={g}><Sub>{NAMES[g]}</Sub>
               {HABILIDADES[g].map((k) => <Ability key={k} k={k} f={f} set={set} />)}
-              <Traits label={NAMES[g]} min={1} blank={{ nome: '', valor: 0, grupo: g }}
-                items={f.habilidadesExtras.filter((h) => h.grupo === g)}
-                onChange={(mine) => set((d) => { d.habilidadesExtras = [...d.habilidadesExtras.filter((h) => h.grupo !== g), ...mine] })} />
             </div>
           ))}
         </div>
