@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react'
+import { novoId, type Ficha } from '../ficha/schema'
+import { botao, Title } from './ui'
+
+export type PageProps = { f: Ficha; set: (fn: (f: Ficha) => void) => void }
+export const line = 'w-full min-w-0 border-b border-stone-900 bg-transparent py-1 disabled:text-stone-900'
+
+export const Section = ({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) => (
+  <section className={`space-y-2 ${className}`}><Title>{title}</Title>{children}</section>
+)
+export const Sub = ({ children }: { children: ReactNode }) => <h3 className="text-center font-title text-lg uppercase">{children}</h3>
+
+export function Dots({ label, value, max = 6, square, onChange }: { label: string; value: number; max?: number; square?: boolean; onChange: (v: number) => void }) {
+  return (
+    <span className={max >= 10 ? 'grid w-fit grid-cols-10 gap-1' : 'flex shrink-0 gap-1'}>
+      {Array.from({ length: max }, (_, i) => i + 1).map((i) => (
+        <button key={i} type="button" aria-label={`${label} ${i}`} aria-pressed={i <= value}
+          onClick={() => onChange(value === i ? i - 1 : i)}
+          className={`size-5 border border-stone-900 sm:size-3.5 ${square ? '' : 'rounded-full'} ${i <= value ? 'bg-stone-900' : ''}`} />
+      ))}
+    </span>
+  )
+}
+
+export const Field = ({ label, value, onChange, numeric }: { label: string; value: string | number; onChange: (v: string) => void; numeric?: boolean }) => (
+  <label className="flex items-end gap-2">
+    <span className="shrink-0">{label}:</span>
+    <input className={line} type={numeric ? 'number' : 'text'} value={value} onChange={(e) => onChange(e.target.value)} />
+  </label>
+)
+
+export const Area = ({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) => (
+  <textarea aria-label={label} rows={rows} value={value} onChange={(e) => onChange(e.target.value)}
+    className="block w-full resize-y border border-stone-400 bg-transparent p-2 disabled:text-stone-900" />
+)
+
+// linhas em branco como no papel; a linha só vira dado quando você escreve nela
+const pad = <T extends { id: string }>(items: T[], min: number, blank: Omit<T, 'id'>) =>
+  [...items, ...Array.from({ length: Math.max(0, min - items.length) }, () => ({ ...blank, id: '' }) as T)]
+
+function edit<T extends { id: string }>(items: T[], i: number, blank: Omit<T, 'id'>, patch: Partial<T>) {
+  const copy = [...items]
+  while (copy.length <= i) copy.push({ ...blank, id: novoId() } as T)
+  copy[i] = { ...copy[i], ...patch }
+  return copy
+}
+
+type ListProps<T> = { items: T[]; min: number; blank: Omit<T, 'id'>; onChange: (items: T[]) => void }
+
+export function Traits<T extends { id: string; nome: string; valor: number }>({ label, items, min, blank, onChange, max = 6, className = '' }: ListProps<T> & { label: string; max?: number; className?: string }) {
+  return (
+    <div>
+      <div className={className}>
+        {pad(items, min, blank).map((t, i) => (
+          <div key={i} className="flex min-h-10 items-center gap-2">
+            <input aria-label={`${label} ${i + 1}`} className={line} value={t.nome}
+              onChange={(e) => onChange(edit(items, i, blank, { nome: e.target.value } as Partial<T>))} />
+            <Dots label={t.nome || label} max={max} value={t.valor}
+              onChange={(v) => onChange(edit(items, i, blank, { valor: v } as Partial<T>))} />
+          </div>
+        ))}
+      </div>
+      <button type="button" className={`${botao} mt-2`}
+        onClick={() => onChange(edit(items, Math.max(items.length, min), blank, {}))}>Adicionar linha</button>
+    </div>
+  )
+}
+
+export type Column = { key: string; title: string; numeric?: boolean }
+
+export function Table<T extends { id: string }>({ columns, items, min, blank, onChange }: ListProps<T> & { columns: Column[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full" style={{ minWidth: columns.length * 90 }}>
+        <thead><tr>{columns.map((c) => <th key={c.key} className="font-title font-normal uppercase">{c.title}</th>)}</tr></thead>
+        <tbody>
+          {pad(items, min, blank).map((row, i) => (
+            <tr key={i}>
+              {columns.map((c) => (
+                <td key={c.key} className="px-1">
+                  <input aria-label={`${c.title} ${i + 1}`} className={line} type={c.numeric ? 'number' : 'text'}
+                    value={String((row as Record<string, unknown>)[c.key] || '')}
+                    onChange={(e) => onChange(edit(items, i, blank, { [c.key]: c.numeric ? Math.min(10, Math.max(0, Math.trunc(Number(e.target.value)))) : e.target.value } as Partial<T>))} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="button" className={`${botao} mt-2`}
+        onClick={() => onChange(edit(items, Math.max(items.length, min), blank, {}))}>Adicionar linha</button>
+    </div>
+  )
+}
