@@ -2,13 +2,13 @@ import { botao, botaoPrincipal, Title } from '../components/ui'
 import { exportar, lerJson } from '../ficha/arquivo'
 import { useFichas } from '../store/useFichas'
 
-export function Lobby({ onAbrir }: { onAbrir: (id: string, editar: boolean) => void }) {
+export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
   const { fichas, criar, duplicar, excluir, importar } = useFichas()
   const todas = Object.values(fichas)
 
   function novaFicha() {
     criar()
-    onAbrir(useFichas.getState().ativaId!, true)
+    onAbrir(useFichas.getState().ativaId!)
   }
 
   async function aoImportar(input: HTMLInputElement) {
@@ -53,7 +53,7 @@ export function Lobby({ onAbrir }: { onAbrir: (id: string, editar: boolean) => v
                 <p className="text-sm text-stone-600">{f.cabecalho.conceito}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button className={botao} onClick={() => onAbrir(f.id, true)}>Editar</button>
+                <button className={botaoPrincipal} onClick={() => onAbrir(f.id)}>Abrir</button>
                 <button className={botao} onClick={() => duplicar(f.id)}>Duplicar</button>
                 <button className={botao} onClick={() => exportar([f], nome)}>Exportar</button>
                 <button className={botao} onClick={() => confirm(`Excluir a ficha "${nome}"?`) && excluir(f.id)}>Excluir</button>

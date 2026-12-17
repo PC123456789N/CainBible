@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { novoId, type Ficha } from '../ficha/schema'
 import { botao, Title } from './ui'
 
 export type PageProps = { f: Ficha; set: (fn: (f: Ficha) => void) => void }
-export const line = 'w-full min-w-0 border-b border-stone-900 bg-transparent py-1 disabled:text-stone-900'
+export const line = 'w-full min-w-0 border-b border-stone-900 bg-transparent py-1'
 
 export const Section = ({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) => (
   <section className={`space-y-2 ${className}`}><Title>{title}</Title>{children}</section>
@@ -29,10 +29,26 @@ export const Field = ({ label, value, onChange, numeric }: { label: string; valu
   </label>
 )
 
-export const Area = ({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) => (
-  <textarea aria-label={label} rows={rows} value={value} onChange={(e) => onChange(e.target.value)}
-    className="block w-full resize-y border border-stone-400 bg-transparent p-2 disabled:text-stone-900" />
-)
+export function Area({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    const el = ref.current!
+    const key = `altura:${label}`
+    el.style.height = localStorage.getItem(key) ?? ''
+    // o navegador só preenche style.height quando o usuário redimensiona
+    const observer = new ResizeObserver(() => {
+      if (el.style.height) localStorage.setItem(key, el.style.height)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [label])
+
+  return (
+    <textarea ref={ref} aria-label={label} rows={rows} value={value} onChange={(e) => onChange(e.target.value)}
+      className="block w-full resize-y border border-stone-400 bg-transparent p-2" />
+  )
+}
 
 // linhas em branco como no papel; a linha só vira dado quando você escreve nela
 const pad = <T extends { id: string }>(items: T[], min: number, blank: Omit<T, 'id'>) =>
@@ -49,26 +65,22 @@ type ListProps<T> = { items: T[]; min: number; blank: Omit<T, 'id'>; onChange: (
 
 export function Traits<T extends { id: string; nome: string; valor: number }>({ label, items, min, blank, onChange, max = 6, className = '' }: ListProps<T> & { label: string; max?: number; className?: string }) {
   return (
-    <div>
-      <div className={className}>
-        {pad(items, min, blank).map((t, i) => (
-          <div key={i} className="flex min-h-10 items-center gap-2">
-            <input aria-label={`${label} ${i + 1}`} className={line} value={t.nome}
-              onChange={(e) => onChange(edit(items, i, blank, { nome: e.target.value } as Partial<T>))} />
-            <Dots label={t.nome || label} max={max} value={t.valor}
-              onChange={(v) => onChange(edit(items, i, blank, { valor: v } as Partial<T>))} />
-          </div>
-        ))}
-      </div>
-      <button type="button" className={`${botao} mt-2`}
-        onClick={() => onChange(edit(items, Math.max(items.length, min), blank, {}))}>Adicionar linha</button>
+    <div className={className}>
+      {pad(items, min, blank).map((t, i) => (
+        <div key={i} className="flex min-h-10 items-center gap-2">
+          <input aria-label={`${label} ${i + 1}`} className={line} value={t.nome}
+            onChange={(e) => onChange(edit(items, i, blank, { nome: e.target.value } as Partial<T>))} />
+          <Dots label={t.nome || label} max={max} value={t.valor}
+            onChange={(v) => onChange(edit(items, i, blank, { valor: v } as Partial<T>))} />
+        </div>
+      ))}
     </div>
   )
 }
 
 export type Column = { key: string; title: string; numeric?: boolean }
 
-export function Table<T extends { id: string }>({ columns, items, min, blank, onChange }: ListProps<T> & { columns: Column[] }) {
+export function Table<T extends { id: string }>({ columns, items, min, blank, onChange, addable }: ListProps<T> & { columns: Column[]; addable?: boolean }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full" style={{ minWidth: columns.length * 90 }}>
@@ -87,8 +99,10 @@ export function Table<T extends { id: string }>({ columns, items, min, blank, on
           ))}
         </tbody>
       </table>
-      <button type="button" className={`${botao} mt-2`}
-        onClick={() => onChange(edit(items, Math.max(items.length, min), blank, {}))}>Adicionar linha</button>
+      {addable && (
+        <button type="button" className={`${botao} mt-2`}
+          onClick={() => onChange(edit(items, Math.max(items.length, min), blank, {}))}>Adicionar linha</button>
+      )}
     </div>
   )
 }
