@@ -80,8 +80,8 @@ export function MainPage({ f, set }: PageProps) {
 
       <Section title="Vantagens">
         <div className="grid items-start gap-6 md:grid-cols-3">
-          <div><Sub>Disciplinas</Sub><Traits label="Disciplina" min={5} blank={{ nome: '', valor: 0 }} items={f.disciplinas} onChange={(v) => set((d) => { d.disciplinas = v })} /></div>
-          <div><Sub>Antecedentes</Sub><Traits label="Antecedente" min={5} blank={{ nome: '', valor: 0 }} items={f.antecedentes} onChange={(v) => set((d) => { d.antecedentes = v })} /></div>
+          <div><Sub>Disciplinas</Sub><Traits label="Disciplina" min={6} blank={{ nome: '', valor: 0 }} items={f.disciplinas} onChange={(v) => set((d) => { d.disciplinas = v })} /></div>
+          <div><Sub>Antecedentes</Sub><Traits label="Antecedente" min={6} blank={{ nome: '', valor: 0 }} items={f.antecedentes} onChange={(v) => set((d) => { d.antecedentes = v })} /></div>
           <div><Sub>Virtudes</Sub>
             {VIRTUDES.map((k) => (
               <div key={k} className="flex min-h-10 items-center justify-between gap-2 border-b border-stone-900">
