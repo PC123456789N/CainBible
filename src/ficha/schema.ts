@@ -48,6 +48,7 @@ export const fichaSchema = z.object({
   descricao: textos('idade', 'idadeAparente', 'nascimento', 'morte', 'cabelo', 'olhos', 'raca', 'nacionalidade', 'altura', 'peso', 'sexo', 'aparencia'),
   circuloDeRelacoes: z.string(),
   especializacoes: z.record(z.string(), z.string()).default({}),
+  detalhesAntecedentes: z.record(z.string(), z.string()).default({}),
   outroNome: z.string().default(''),
   esboco: z.string().refine((v) => !v || v.startsWith('data:image/')).default(''),
 })
@@ -85,7 +86,8 @@ export function novaFicha(nome = 'Nova ficha'): Ficha {
     historia: vazios(s.historia),
     descricao: vazios(s.descricao),
     circuloDeRelacoes: '',
-    especializacoes: {}, 
+    especializacoes: {},
+    detalhesAntecedentes: {}, 
     outroNome: '', 
     esboco: '',
   }
