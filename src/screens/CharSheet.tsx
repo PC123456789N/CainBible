@@ -34,7 +34,7 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
   }
 
   return (
-    <div className="mx-auto max-w-4xl pb-20 font-serif text-lg sm:pb-0">
+    <div className="mx-auto max-w-6xl pb-20 font-serif text-lg sm:pb-0">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b-4 border-red-900 bg-amber-50 p-3">
         <h2 className="mr-auto font-title text-2xl">
           {data.cabecalho.nome || 'Sem nome'} <small className="text-base text-stone-600">{data.cabecalho.cla}</small>

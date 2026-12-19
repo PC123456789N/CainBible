@@ -6,9 +6,9 @@ const NAMES: Record<string, string> = {
   nome: 'Nome', jogador: 'Jogador', cronica: 'Crônica', natureza: 'Natureza', comportamento: 'Comportamento', conceito: 'Conceito', cla: 'Clã', senhor: 'Senhor',
   fisico: 'Físico', social: 'Social', mental: 'Mental', talentos: 'Talentos', pericias: 'Perícias', conhecimentos: 'Conhecimentos',
   forca: 'Força', destreza: 'Destreza', vigor: 'Vigor', carisma: 'Carisma', manipulacao: 'Manipulação', aparencia: 'Aparência', percepcao: 'Percepção', inteligencia: 'Inteligência', raciocinio: 'Raciocínio',
-  prontidao: 'Prontidão', esportes: 'Esportes', presciencia: 'Presciência', luta: 'Luta', empatia: 'Empatia', expressao: 'Expressão', intimidacao: 'Intimidação', lideranca: 'Liderança', prestidigitacao: 'Prestidigitação', subterfugio: 'Subterfúgio',
-  empatiaComAnimais: 'Empatia c/ animais', arquearia: 'Arquearia', comercio: 'Comércio', oficio: 'Ofício', etiqueta: 'Etiqueta', armasBrancas: 'Armas brancas', performance: 'Performance', montaria: 'Montaria', furtividade: 'Furtividade', sobrevivencia: 'Sobrevivência',
-  academicos: 'Acadêmicos', criptografia: 'Criptografia', sabedoriaPopular: 'Sabedoria popular', investigacao: 'Investigação', direito: 'Direito', medicina: 'Medicina', ocultismo: 'Ocultismo', politica: 'Política', administracao: 'Administração', teologia: 'Teologia',
+  prontidao: 'Prontidão', atletismo: 'Atletismo', presciencia: 'Presciência', briga: 'Briga', empatia: 'Empatia', expressao: 'Expressão', intimidacao: 'Intimidação', lideranca: 'Liderança', prestidigitacao: 'Prestidigitação', labia: 'Lábia',
+  empatiaComAnimais: 'Emp. c/ Animais', arquearia: 'Arquearia', comercio: 'Comércio', oficios: 'Ofícios', etiqueta: 'Etiqueta', armasBrancas: 'Armas Brancas', performance: 'Performance', cavalgar: 'Cavalgar', furtividade: 'Furtividade', sobrevivencia: 'Sobrevivência',
+  instrucao: 'Instrução', enigmas: 'Enigmas', sabedoriaPopular: 'Sab. Popular', investigacao: 'Investigação', direito: 'Direito', medicina: 'Medicina', ocultismo: 'Ocultismo', politica: 'Política', senescalia: 'Senescalia', teologia: 'Teologia',
   consciencia: 'Consciência/Convicção', autocontrole: 'Autocontrole/Instinto', coragem: 'Coragem',
 }
 const MARKS = { '': '', contundente: '/', letal: 'X', agravado: '*' } as const
