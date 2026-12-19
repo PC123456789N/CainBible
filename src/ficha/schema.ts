@@ -32,7 +32,7 @@ export const fichaSchema = z.object({
   humanidade: z.object({ caminho: z.string(), valor: pontos, atitude: z.string(), modificador: texto }),
   vontade: z.object({ permanente: pontos, atual: pontos }),
   sangueAtual: z.number().int().min(0).max(50),
-  vida: z.array(z.enum(['', 'contundente', 'letal', 'agravado'])).length(7),
+  vida: z.array(z.enum(['', 'letal', 'agravado'])).length(7),
   fraquezas: z.string(),
   meritos,
   defeitos: meritos,

@@ -11,8 +11,8 @@ const NAMES: Record<string, string> = {
   instrucao: 'Instrução', enigmas: 'Enigmas', sabedoriaPopular: 'Sab. Popular', investigacao: 'Investigação', direito: 'Direito', medicina: 'Medicina', ocultismo: 'Ocultismo', politica: 'Política', senescalia: 'Senescalia', teologia: 'Teologia',
   consciencia: 'Consciência/Convicção', autocontrole: 'Autocontrole/Instinto', coragem: 'Coragem',
 }
-const MARKS = { '': '', contundente: '/', letal: 'X', agravado: '*' } as const
-const NEXT = { '': 'contundente', contundente: 'letal', letal: 'agravado', agravado: '' } as const
+const MARKS = { '': '', letal: 'X', agravado: '*' } as const
+const NEXT = { '': 'letal', letal: 'agravado', agravado: '' } as const
 const PENALTY = ['', '−1', '−1', '−2', '−2', '−5', '']
 
 function Ability({ k, f, set }: PageProps & { k: keyof PageProps['f']['habilidades'] }) {
@@ -122,6 +122,7 @@ export function MainPage({ f, set }: PageProps) {
 
         <div className="order-1 space-y-3 md:order-3">
           <Section title="Vida">
+            <p className='text-stone-500'>X - Padrão, * - agravado</p>
             {NIVEIS_VIDA.map((name, i) => (
               <div key={name} className="flex min-h-10 items-center justify-between gap-2">
                 <span>{name} <small className="text-stone-600">{PENALTY[i]}</small></span>
