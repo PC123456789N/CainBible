@@ -7,8 +7,7 @@ export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
   const todas = Object.values(fichas)
 
   function novaFicha() {
-    criar()
-    onAbrir(useFichas.getState().ativaId!)
+    onAbrir(criar())
   }
 
   async function aoImportar(input: HTMLInputElement) {
