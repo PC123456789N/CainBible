@@ -4,9 +4,9 @@ export const ATRIBUTOS = {
   mental: ['percepcao', 'inteligencia', 'raciocinio'],
 } as const
 export const HABILIDADES = {
-  talentos: ['prontidao', 'atletismo', 'presciencia', 'briga', 'empatia', 'expressao', 'intimidacao', 'lideranca', 'prestidigitacao', 'labia'],
-  pericias: ['empatiaComAnimais', 'arquearia', 'comercio', 'oficios', 'etiqueta', 'armasBrancas', 'performance', 'cavalgar', 'furtividade', 'sobrevivencia'],
-  conhecimentos: ['instrucao', 'enigmas', 'sabedoriaPopular', 'investigacao', 'direito', 'medicina', 'ocultismo', 'politica', 'senescalia', 'teologia'],
+  talentos: ['prontidao', 'esportes', 'briga', 'esquiva', 'empatia', 'expressao', 'intimidacao', 'crime', 'lideranca', 'labia'],
+  pericias: ['empatiaComAnimais', 'arquirismo', 'artesanato', 'etiqueta', 'herborismo', 'armasBrancas', 'musica', 'cavalgar', 'furtividade', 'sobrevivencia'],
+  conhecimentos: ['instrucao', 'sabedoriaPopular', 'investigacao', 'direito', 'linguistica', 'medicina', 'ocultismo', 'politica', 'ciencia', 'senescalia'],
 } as const
 export const VIRTUDES = ['consciencia', 'autocontrole', 'coragem'] as const
 export const NIVEIS_VIDA = ['Escoriado', 'Machucado', 'Ferido', 'Ferido Gravemente', 'Espancado', 'Aleijado', 'Incapacitado'] as const

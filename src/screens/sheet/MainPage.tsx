@@ -6,9 +6,9 @@ const NAMES: Record<string, string> = {
   nome: 'Nome', jogador: 'Jogador', cronica: 'Crônica', natureza: 'Natureza', comportamento: 'Comportamento', conceito: 'Conceito', cla: 'Clã', senhor: 'Senhor',
   fisico: 'Físico', social: 'Social', mental: 'Mental', talentos: 'Talentos', pericias: 'Perícias', conhecimentos: 'Conhecimentos',
   forca: 'Força', destreza: 'Destreza', vigor: 'Vigor', carisma: 'Carisma', manipulacao: 'Manipulação', aparencia: 'Aparência', percepcao: 'Percepção', inteligencia: 'Inteligência', raciocinio: 'Raciocínio',
-  prontidao: 'Prontidão', atletismo: 'Atletismo', presciencia: 'Presciência', briga: 'Briga', empatia: 'Empatia', expressao: 'Expressão', intimidacao: 'Intimidação', lideranca: 'Liderança', prestidigitacao: 'Prestidigitação', labia: 'Lábia',
-  empatiaComAnimais: 'Emp. c/ Animais', arquearia: 'Arquearia', comercio: 'Comércio', oficios: 'Ofícios', etiqueta: 'Etiqueta', armasBrancas: 'Armas Brancas', performance: 'Performance', cavalgar: 'Cavalgar', furtividade: 'Furtividade', sobrevivencia: 'Sobrevivência',
-  instrucao: 'Instrução', enigmas: 'Enigmas', sabedoriaPopular: 'Sab. Popular', investigacao: 'Investigação', direito: 'Direito', medicina: 'Medicina', ocultismo: 'Ocultismo', politica: 'Política', senescalia: 'Senescalia', teologia: 'Teologia',
+  prontidao: 'Prontidão', esportes: 'Esportes', briga: 'Briga', esquiva: 'Esquiva', empatia: 'Empatia', expressao: 'Expressão', intimidacao: 'Intimidação', crime: 'Crime', lideranca: 'Liderança', labia: 'Lábia',
+  empatiaComAnimais: 'Emp. c/ Animais', arquirismo: 'Arquirismo', artesanato: 'Artesanato', etiqueta: 'Etiqueta', herborismo: 'Herborismo', armasBrancas: 'Armas Brancas', musica: 'Música', cavalgar: 'Cavalgar', furtividade: 'Furtividade', sobrevivencia: 'Sobrevivência',
+  instrucao: 'Instrução', sabedoriaPopular: 'Sab. Popular', investigacao: 'Investigação', direito: 'Direito', linguistica: 'Lingüística', medicina: 'Medicina', ocultismo: 'Ocultismo', politica: 'Política', ciencia: 'Ciência', senescalia: 'Senescalia',
   consciencia: 'Consciência/Convicção', autocontrole: 'Autocontrole/Instinto', coragem: 'Coragem',
 }
 const MARKS = { '': '', letal: 'X', agravado: '*' } as const
