@@ -54,3 +54,4 @@ export const useFichas = create<Estado>()(
     { name: 'fichas-vampiro', version: 1 },
   ),
 )
+//test
