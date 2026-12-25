@@ -2,11 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { botao, botaoPrincipal, Title } from '../components/ui'
 import { auth } from '../firebase/firebase'
 import { formatarCodigo, useMesas } from '../store/useTables'
+import { useFichas } from '../store/useFichas'
 
 const campo = 'min-w-0 flex-1 border border-stone-400 bg-transparent px-2 py-1.5'
 const tentar = (p: Promise<unknown>) => p.catch((e: Error) => alert(e.message))
 
-export function Mesas() {
+export function Mesas({ onAbrir }: { onAbrir: (id: string) => void }) {
+  const fichas = useFichas((s) => s.fichas)
+  const meta = useFichas((s) => s.meta)
+
   const { mesas, criar, entrar, sair, excluir } = useMesas()
   const [nome, setNome] = useState('')
   const [codigo, setCodigo] = useState('')
@@ -44,6 +48,7 @@ export function Mesas() {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {lista.map((m) => {
           const mestre = m.masterIds.includes(uid)
+          const naMesa = Object.values(fichas).filter((f) => meta[f.id]?.tableId === m.id)
           return (
             <li key={m.id} className="flex flex-col gap-3 border border-l-8 border-red-900 bg-stone-50 p-4">
               <div className="flex-1">
@@ -51,6 +56,19 @@ export function Mesas() {
                 <p className="text-sm text-red-900">{mestre ? 'Você é o mestre' : 'Você é jogador'}</p>
                 <p className="text-sm text-stone-600">{Object.values(m.memberNames).join(', ')}</p>
                 {mestre && <p className="mt-2 text-sm">Código: <b className="tracking-wider">{formatarCodigo(m.id)}</b></p>}
+                {naMesa.length > 0 && (
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {naMesa.map((f) => (
+                      <li key={f.id} className="flex items-center justify-between gap-2 border-t border-stone-300 pt-2">
+                        <span className="wrap-break-word">
+                          {f.cabecalho.nome || 'Sem nome'}
+                          <small className="block text-stone-600">{m.memberNames[meta[f.id].ownerId]}</small>
+                        </span>
+                        <button className={botao} onClick={() => onAbrir(f.id)}>Abrir</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {mestre ? (

@@ -2,10 +2,12 @@ import { botao, botaoPrincipal, Title } from '../components/ui'
 import { exportar, lerJson } from '../ficha/arquivo'
 import { useFichas } from '../store/useFichas'
 import { Mesas } from './Table'
+import { useMesas } from '../store/useTables'
 
 export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
-  const { fichas, criar, duplicar, excluir, importar } = useFichas()
-  const todas = Object.values(fichas)
+  const { fichas, meta, uid, criar, duplicar, excluir, importar } = useFichas()
+  const mesas = useMesas((s) => s.mesas)
+  const todas = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid)
 
   function novaFicha() {
     onAbrir(criar())
@@ -45,10 +47,12 @@ export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {todas.map((f) => {
           const nome = f.cabecalho.nome || 'Sem nome'
+          const mesa = mesas[meta[f.id]?.tableId ?? '']
           return (
             <li key={f.id} className="flex flex-col gap-3 border border-l-8 border-red-900 bg-stone-50 p-4">
               <div className="flex-1">
                 <h3 className="font-serif text-lg wrap-break-word">{nome}</h3>
+                {mesa && <p className="text-sm text-red-900">Mesa: {mesa.name}</p>}
                 <p className="text-sm text-stone-600">{f.cabecalho.cla || 'Clã não definido'}, {f.geracao}ª geração</p>
                 <p className="text-sm text-stone-600">{f.cabecalho.conceito}</p>
               </div>
@@ -62,7 +66,7 @@ export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
           )
         })}
       </ul>
-      <Mesas/>
+      <Mesas onAbrir={onAbrir}/>
 
     </div>
   )

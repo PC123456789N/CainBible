@@ -7,12 +7,20 @@ import { AssetsPage } from './sheet/AssetsPage'
 import { CombatPage } from './sheet/CombatPage'
 import { MainPage } from './sheet/MainPage'
 import { StoryPage } from './sheet/StoryPage'
+import { auth } from '../firebase/firebase'
+import { useMesas } from '../store/useTables'
 
 const TABS = [['Ficha', MainPage], ['Combate', CombatPage], ['Posses', AssetsPage], ['História', StoryPage]] as const
 
 export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   const data = useFichas((s) => s.fichas[id])
   const alterar = useFichas((s) => s.alterar)
+
+  const meta = useFichas((s) => s.meta[id])
+  const mesas = useMesas((s) => s.mesas)
+  const souDono = meta?.ownerId === auth.currentUser?.uid
+  const donoNome = !souDono && meta?.tableId ? mesas[meta.tableId]?.memberNames[meta.ownerId] : ''
+
   const [tab, setTab] = useState(() => Number(localStorage.getItem(`aba:${id}`)) || 0)
   const Page = TABS[tab][1]
   const set = (fn: (f: Ficha) => void) => alterar(id, fn)
@@ -39,9 +47,19 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
         <h2 className="mr-auto font-title text-2xl">
           {data.cabecalho.nome || 'Sem nome'} <small className="text-base text-stone-600">{data.cabecalho.cla}</small>
         </h2>
+        {donoNome && <small className="text-base text-red-900">Ficha de {donoNome}</small>}
+        {souDono && (
+          <label className="flex items-center gap-2 text-sm">Mesa
+            <select className="border border-stone-400 bg-transparent px-2 py-1.5" value={meta?.tableId ?? ''}
+              onChange={(e) => useFichas.getState().vincular(id, e.target.value || null).catch(() => alert('Não foi possível mudar a mesa.'))}>
+              <option value="">Nenhuma</option>
+              {Object.values(mesas).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </label>
+        )}
         <button className={botao} onClick={onVoltar}>Voltar</button>
-        <label className={botao}>Importar<input type="file" accept=".json" className="sr-only" onChange={(e) => importFile(e.target)} /></label>
-        <button className={botao} onClick={clear}>Limpar</button>
+        {souDono && (<label className={botao}>Importar<input type="file" accept=".json" className="sr-only" onChange={(e) => importFile(e.target)} /></label>)}
+        {souDono && (<button className={botao} onClick={clear}>Limpar</button>)}
         <button className={botao} onClick={() => exportar([data], data.cabecalho.nome || 'ficha')}>Exportar</button>
       </header>
 

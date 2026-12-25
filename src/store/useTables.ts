@@ -1,6 +1,7 @@
 import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, onSnapshot, query, setDoc, updateDoc, where, type Unsubscribe } from 'firebase/firestore'
 import { create } from 'zustand'
 import { auth, db } from '../firebase/firebase'
+import { useFichas } from './useFichas'
 
 export interface Mesa {
   id: string
@@ -43,6 +44,8 @@ export const useMesas = create<Estado>()((set, get) => ({
           })
           return { mesas }
         })
+        const minhas = Object.values(get().mesas).filter((m) => m.masterIds.includes(uid)).map((m) => m.id)
+        useFichas.getState().observarMesas(minhas)
       },
       (e) => alert(`Não foi possível carregar as mesas: ${e.message}`),
     )
@@ -85,6 +88,7 @@ export const useMesas = create<Estado>()((set, get) => ({
   sair: async (id) => {
     const user = auth.currentUser
     if (!user) return
+    await useFichas.getState().desvincular(id, user.uid)
     try {
       await updateDoc(doc(db, 'Tables', id), {
         memberIds: arrayRemove(user.uid),
@@ -96,6 +100,7 @@ export const useMesas = create<Estado>()((set, get) => ({
   },
 
   excluir: async (id) => {
+    await useFichas.getState().desvincular(id)
     try {
       await deleteDoc(doc(db, 'Tables', id))
     } catch {

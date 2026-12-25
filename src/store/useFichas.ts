@@ -1,13 +1,19 @@
-import { collection, deleteDoc, deleteField, doc, onSnapshot, query, setDoc, updateDoc, where, type Unsubscribe } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, onSnapshot, query, setDoc, updateDoc, where, type DocumentData, type QuerySnapshot, type Unsubscribe } from 'firebase/firestore'
 import { create } from 'zustand'
 import { fichaSchema, novaFicha, novoId, type Ficha } from '../ficha/schema'
 import { db } from '../firebase/firebase'
 
+interface Meta { ownerId: string; tableId: string | null }
+
 interface Estado {
-  fichas: Record<string, Ficha>
+  fichas: Record<string, Ficha> // as suas e as das suas mesas, se você for mestre
+  meta: Record<string, Meta>
   uid: string | null
   pronto: boolean
   conectar: (uid: string | null) => void
+  observarMesas: (ids: string[]) => void
+  vincular: (id: string, tableId: string | null) => Promise<void>
+  desvincular: (tableId: string, donoId?: string) => Promise<void>
   criar: () => string
   duplicar: (id: string) => void
   excluir: (id: string) => void
@@ -22,6 +28,7 @@ const objeto = (v: unknown): v is Obj => typeof v === 'object' && v !== null && 
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const ultimoEnvio = new Map<string, number>()
 const bases = new Map<string, Ficha>() // último estado conhecido do servidor, por ficha
+const escutas = new Map<string, Unsubscribe>() // uma por mesa em que você é mestre
 let cancelar: Unsubscribe | undefined
 
 // lista os campos que mudaram, como [caminho, novoValor]; listas são trocadas por inteiro
@@ -49,7 +56,7 @@ function aplicar(raiz: Obj, caminho: string, valor: unknown) {
 }
 
 const falhou = (e: Error) => alert(`Não foi possível salvar: ${e.message}`)
-const gravar = (uid: string, f: Ficha) => setDoc(doc(db, 'Sheets', f.id), { ...f, ownerId: uid }).catch(falhou)
+const gravar = (uid: string, f: Ficha) => setDoc(doc(db, 'Sheets', f.id), { ...f, ownerId: uid, tableId: null }).catch(falhou)
 
 function salvar(id: string) {
   clearTimeout(timers.get(id))
@@ -69,49 +76,97 @@ function salvar(id: string) {
 
 export const salvarTudo = () => Promise.all([...timers.keys()].map(salvar))
 
+// aplica no estado o que chegou do servidor; propria = veio da consulta das suas fichas
+function receber(snap: QuerySnapshot<DocumentData>, propria: boolean) {
+  useFichas.setState((s) => {
+    const fichas = { ...s.fichas }
+    const meta = { ...s.meta }
+    snap.docChanges().forEach((c) => {
+      const id = c.doc.id
+      const dados = c.doc.data()
+      if (c.type === 'removed') {
+        // numa consulta de mesa, "removida" pode só significar que a ficha saiu da mesa
+        if (propria || meta[id]?.ownerId !== s.uid) {
+          delete fichas[id]
+          delete meta[id]
+          bases.delete(id)
+        }
+        return
+      }
+      const r = fichaSchema.safeParse({ ...dados, id })
+      if (!r.success) return console.error('Ficha inválida', id, r.error)
+      meta[id] = { ownerId: dados.ownerId, tableId: dados.tableId ?? null }
+      const local = fichas[id]
+      const base = bases.get(id)
+      if (timers.has(id) && local && base) {
+        // há texto digitado ainda não enviado: aplica as suas mudanças por cima do que chegou
+        const mescla = structuredClone(r.data) as unknown as Obj
+        for (const [caminho, valor] of diferencas(base, local)) aplicar(mescla, caminho, valor)
+        fichas[id] = mescla as unknown as Ficha
+      } else {
+        fichas[id] = r.data
+      }
+      bases.set(id, structuredClone(r.data))
+    })
+    return { fichas, meta, pronto: propria ? true : s.pronto }
+  })
+}
+
 export const useFichas = create<Estado>()((set, get) => ({
   fichas: {},
+  meta: {},
   uid: null,
   pronto: false,
 
   conectar: (uid) => {
     cancelar?.()
+    escutas.forEach((cancela) => cancela())
+    escutas.clear()
     timers.forEach(clearTimeout)
     timers.clear()
     bases.clear()
-    set({ fichas: {}, uid, pronto: false })
+    set({ fichas: {}, meta: {}, uid, pronto: false })
     if (!uid) return
     cancelar = onSnapshot(
       query(collection(db, 'Sheets'), where('ownerId', '==', uid)),
-      (snap) => {
-        set((s) => {
-          const fichas = { ...s.fichas }
-          snap.docChanges().forEach((c) => {
-            const id = c.doc.id
-            if (c.type === 'removed') {
-              delete fichas[id]
-              bases.delete(id)
-              return
-            }
-            const r = fichaSchema.safeParse({ ...c.doc.data(), id })
-            if (!r.success) return console.error('Ficha inválida', id, r.error)
-            const local = fichas[id]
-            const base = bases.get(id)
-            if (timers.has(id) && local && base) {
-              // há texto digitado ainda não enviado: aplica as suas mudanças por cima do que chegou
-              const mescla = structuredClone(r.data) as unknown as Obj
-              for (const [caminho, valor] of diferencas(base, local)) aplicar(mescla, caminho, valor)
-              fichas[id] = mescla as unknown as Ficha
-            } else {
-              fichas[id] = r.data
-            }
-            bases.set(id, structuredClone(r.data))
-          })
-          return { fichas, pronto: true }
-        })
-      },
+      (snap) => receber(snap, true),
       (e) => alert(`Não foi possível carregar as fichas: ${e.message}`),
     )
+  },
+
+  observarMesas: (ids) => {
+    escutas.forEach((cancela, mesa) => {
+      if (ids.includes(mesa)) return
+      cancela()
+      escutas.delete(mesa)
+      set((s) => {
+        const fichas = { ...s.fichas }
+        const meta = { ...s.meta }
+        Object.entries(s.meta).forEach(([id, m]) => {
+          if (m.tableId === mesa && m.ownerId !== s.uid) {
+            delete fichas[id]
+            delete meta[id]
+            bases.delete(id)
+          }
+        })
+        return { fichas, meta }
+      })
+    })
+    ids.forEach((mesa) => {
+      if (escutas.has(mesa)) return
+      escutas.set(mesa, onSnapshot(
+        query(collection(db, 'Sheets'), where('tableId', '==', mesa)),
+        (snap) => receber(snap, false),
+        (e) => console.warn('Sem acesso às fichas da mesa', mesa, e.message),
+      ))
+    })
+  },
+
+  vincular: (id, tableId) => updateDoc(doc(db, 'Sheets', id), { tableId }),
+
+  desvincular: async (tableId, donoId) => {
+    const alvo = Object.entries(get().meta).filter(([, m]) => m.tableId === tableId && (!donoId || m.ownerId === donoId))
+    await Promise.all(alvo.map(([id]) => updateDoc(doc(db, 'Sheets', id), { tableId: null })))
   },
 
   criar: () => get().importar([novaFicha()])[0],
@@ -123,8 +178,10 @@ export const useFichas = create<Estado>()((set, get) => ({
     bases.delete(id)
     set((s) => {
       const fichas = { ...s.fichas }
+      const meta = { ...s.meta }
       delete fichas[id]
-      return { fichas }
+      delete meta[id]
+      return { fichas, meta }
     })
     deleteDoc(doc(db, 'Sheets', id)).catch(falhou)
   },
@@ -149,7 +206,7 @@ export const useFichas = create<Estado>()((set, get) => ({
       const ficha = structuredClone(original)
       if (get().fichas[ficha.id]) ficha.cabecalho.nome += ' (cópia)'
       ficha.id = novoId() // sempre um id novo: o do arquivo pode pertencer a outra conta
-      set((s) => ({ fichas: { ...s.fichas, [ficha.id]: ficha } }))
+      set((s) => ({ fichas: { ...s.fichas, [ficha.id]: ficha }, meta: { ...s.meta, [ficha.id]: { ownerId: uid, tableId: null } } }))
       bases.set(ficha.id, structuredClone(ficha))
       gravar(uid, ficha)
       return ficha.id
