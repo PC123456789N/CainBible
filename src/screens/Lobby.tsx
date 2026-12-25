@@ -4,7 +4,7 @@ import { useFichas } from '../store/useFichas'
 import { Mesas } from './Table'
 import { useMesas } from '../store/useTables'
 
-export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
+export function Lobby({ onAbrir, onAbrirMesa }: { onAbrir: (id: string) => void; onAbrirMesa: (id: string) => void }) {
   const { fichas, meta, uid, criar, duplicar, excluir, importar } = useFichas()
   const mesas = useMesas((s) => s.mesas)
   const todas = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid)
@@ -66,7 +66,7 @@ export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
           )
         })}
       </ul>
-      <Mesas onAbrir={onAbrir}/>
+      <Mesas onAbrirMesa={onAbrirMesa}/>
 
     </div>
   )

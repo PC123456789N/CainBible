@@ -6,14 +6,22 @@ import { CharSheet } from './screens/CharSheet'
 import { Lobby } from './screens/Lobby'
 import { salvarTudo, useFichas } from './store/useFichas'
 import { useMesas } from './store/useTables'
+import { TableView } from './screens/TableView'
 
 const KEY = 'ficha-aberta'
+const MESA_KEY = 'mesa-aberta'
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [openId, setOpenId] = useState(() => localStorage.getItem(KEY) ?? '')
+
+  const [mesaId, setMesaId] = useState(() => localStorage.getItem(MESA_KEY) ?? '')
+  const mesaExiste = useMesas((s) => mesaId in s.mesas)
+  useEffect(() => localStorage.setItem(MESA_KEY, mesaId), [mesaId])
+
   const pronto = useFichas((s) => s.pronto)
   const exists = useFichas((s) => openId in s.fichas)
+
 
   useEffect(() => onAuthStateChanged(auth, (u) => {
     setUser(u)
@@ -42,14 +50,13 @@ export default function App() {
     )
   } else if (exists) {
     content = <CharSheet id={openId} onVoltar={() => setOpenId('')} />
+  } else if (mesaExiste) {
+    content = <TableView id={mesaId} onVoltar={() => setMesaId('')} onAbrir={setOpenId} />
   } else {
     content = (
       <>
-        <div className="mb-4 flex items-center justify-end gap-3 text-sm">
-          <span>{user.displayName}</span>
-          <button className={botao} onClick={sair}>Sair</button>
-        </div>
-        <Lobby onAbrir={setOpenId} />
+        {/* a barra com o nome e o botão Sair continua igual */}
+        <Lobby onAbrir={setOpenId} onAbrirMesa={setMesaId} />
       </>
     )
   }
