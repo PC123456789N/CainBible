@@ -1,6 +1,7 @@
 import { botao, botaoPrincipal, Title } from '../components/ui'
 import { exportar, lerJson } from '../ficha/arquivo'
 import { useFichas } from '../store/useFichas'
+import { Mesas } from './Table'
 
 export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
   const { fichas, criar, duplicar, excluir, importar } = useFichas()
@@ -61,6 +62,8 @@ export function Lobby({ onAbrir }: { onAbrir: (id: string) => void }) {
           )
         })}
       </ul>
+      <Mesas/>
+
     </div>
   )
 }

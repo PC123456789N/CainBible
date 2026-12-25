@@ -5,6 +5,7 @@ import { auth, googleProvider } from './firebase/firebase'
 import { CharSheet } from './screens/CharSheet'
 import { Lobby } from './screens/Lobby'
 import { salvarTudo, useFichas } from './store/useFichas'
+import { useMesas } from './store/useTables'
 
 const KEY = 'ficha-aberta'
 
@@ -17,6 +18,7 @@ export default function App() {
   useEffect(() => onAuthStateChanged(auth, (u) => {
     setUser(u)
     useFichas.getState().conectar(u?.uid ?? null)
+    useMesas.getState().conectar(u?.uid ?? null)
   }), [])
   useEffect(() => localStorage.setItem(KEY, openId), [openId])
 
