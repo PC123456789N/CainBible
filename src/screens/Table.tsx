@@ -54,12 +54,12 @@ export function Mesas({ onAbrirMesa }: { onAbrirMesa: (id: string) => void }) {
               <div className="flex-1">
                 <h3 className="font-serif text-lg wrap-break-word">{m.name}</h3>
                 <p className="text-sm text-red-900">{mestre ? 'Você é o mestre' : 'Você é jogador'}</p>
-                <p className="text-sm text-stone-600">{Object.values(m.memberNames).join(', ')}</p>
+              
                 {mestre && <p className="mt-2 text-sm">Código: <b className="tracking-wider">{formatarCodigo(m.id)}</b></p>}
                 <p className="mt-2 text-sm">{mestre ? 'Fichas na mesa' : 'Suas fichas na mesa'}: {naMesa.length}</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button className={botaoPrincipal} onClick={() => onAbrirMesa(m.id)}>Abrir mesa</button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button className={botaoPrincipal} onClick={() => onAbrirMesa(m.id)}>Abrir</button>
                 {mestre ? (
                   <>
                     <button className={botao} onClick={() => tentar(navigator.clipboard.writeText(formatarCodigo(m.id)))}>Copiar código</button>

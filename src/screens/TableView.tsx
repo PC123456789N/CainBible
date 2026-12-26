@@ -5,21 +5,37 @@ import { useFichas } from '../store/useFichas'
 import { formatarCodigo, useMesas } from '../store/useTables'
 
 const tentar = (p: Promise<unknown>) => p.catch(() => alert('Não foi possível concluir. Tente de novo.'))
+const cardBase = 'flex min-h-28 cursor-pointer flex-col gap-1 p-3 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 motion-reduce:transform-none motion-reduce:transition-none'
 
 export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () => void; onAbrir: (fichaId: string) => void }) {
   const mesa = useMesas((s) => s.mesas[id])
   const fichas = useFichas((s) => s.fichas)
   const meta = useFichas((s) => s.meta)
   const vincular = useFichas((s) => s.vincular)
-  const [escolhida, setEscolhida] = useState('')
+  const criar = useFichas((s) => s.criar)
+  const [sel, setSel] = useState<string[]>([])
   const uid = auth.currentUser?.uid ?? ''
   const mestre = mesa.masterIds.includes(uid)
 
   const naMesa = Object.values(fichas).filter((f) => meta[f.id]?.tableId === id)
-  const livres = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid && !meta[f.id]?.tableId)
+  const proprias = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid)
+  const livres = proprias.filter((f) => !meta[f.id]?.tableId)
+  const marcadas = sel.filter((fid) => livres.some((f) => f.id === fid))
   const grupos = mesa.memberIds
     .map((m) => ({ uid: m, nome: mesa.memberNames[m], fichas: naMesa.filter((f) => meta[f.id].ownerId === m) }))
     .filter((g) => mestre || g.uid === uid) // o jogador só enxerga as próprias fichas
+
+  const alternar = (fid: string) => setSel((atual) => (atual.includes(fid) ? atual.filter((x) => x !== fid) : [...atual, fid]))
+
+  function adicionar() {
+    tentar(Promise.all(marcadas.map((fid) => vincular(fid, id))).then(() => setSel([])))
+  }
+
+  function criarParaMesa() {
+    const fichaId = criar()
+    onAbrir(fichaId)
+    tentar(vincular(fichaId, id))
+  }
 
   return (
     <div className="space-y-6">
@@ -59,19 +75,45 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
         ))}
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-3">
         <h3 className="font-title text-xl">Adicionar uma ficha sua</h3>
-        {livres.length ? (
-          <div className="flex gap-2">
-            <select aria-label="Ficha para adicionar" className="min-w-0 flex-1 border border-stone-400 bg-transparent px-2 py-1.5"
-              value={escolhida} onChange={(e) => setEscolhida(e.target.value)}>
-              <option value="">Escolha uma ficha</option>
-              {livres.map((f) => <option key={f.id} value={f.id}>{f.cabecalho.nome || 'Sem nome'}</option>)}
-            </select>
-            <button className={botaoPrincipal} disabled={!escolhida} onClick={() => tentar(vincular(escolhida, id).then(() => setEscolhida('')))}>Adicionar</button>
-          </div>
-        ) : (
-          <p className="text-sm text-stone-600">Você não tem fichas livres. Cada ficha fica em uma mesa por vez.</p>
+        {!mestre && <p className="text-sm text-stone-600">O mestre poderá ver e editar as fichas que você adicionar.</p>}
+        {livres.length > 0 && <p className="text-sm text-stone-600">Selecione as fichas que você quer levar para esta mesa.</p>}
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {livres.map((f) => {
+            const marcada = marcadas.includes(f.id)
+            return (
+              <button key={f.id} type="button" aria-pressed={marcada} onClick={() => alternar(f.id)}
+                className={`${cardBase} relative items-start border border-l-8 border-red-900 text-left ${marcada ? 'bg-amber-100 outline-2 outline-red-900' : 'bg-stone-50 hover:bg-amber-50'}`}>
+                <span aria-hidden className={`absolute top-3 right-3 flex size-5 items-center justify-center border-2 border-red-900 text-xs ${marcada ? 'bg-red-900 text-amber-50' : 'bg-amber-50'}`}>
+                  {marcada ? '✓' : ''}
+                </span>
+                <b className="pr-8 font-serif text-lg wrap-break-word">{f.cabecalho.nome || 'Sem nome'}</b>
+                <small className="text-stone-600">{f.cabecalho.cla || 'Clã não definido'}, {f.geracao}ª geração</small>
+                <small className="text-red-900">{marcada ? 'Selecionada' : 'Clique para selecionar'}</small>
+              </button>
+            )
+          })}
+
+          <button type="button" onClick={criarParaMesa}
+            className={`${cardBase} group items-center justify-center border-2 border-dashed border-red-900 bg-stone-50 text-center hover:bg-amber-50`}>
+            <span aria-hidden className="text-3xl leading-none text-red-900 transition-transform group-hover:scale-125 motion-reduce:transition-none">+</span>
+            <b className="font-serif text-lg">Criar ficha para esta mesa</b>
+            <small className="text-stone-600">
+              {livres.length
+                ? 'A nova ficha já entra nesta mesa.'
+                : proprias.length
+                  ? 'Suas fichas já estão em outras mesas, e cada ficha fica em uma mesa só.'
+                  : 'Você ainda não tem fichas. A nova já entra nesta mesa.'}
+            </small>
+          </button>
+        </div>
+
+        {livres.length > 0 && (
+          <button className={botaoPrincipal} disabled={!marcadas.length} onClick={adicionar}>
+            {marcadas.length > 1 ? `Adicionar ${marcadas.length} fichas à mesa` : 'Adicionar à mesa'}
+          </button>
         )}
       </section>
     </div>
