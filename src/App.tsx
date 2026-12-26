@@ -4,9 +4,9 @@ import { botao, botaoPrincipal } from './components/ui'
 import { auth, googleProvider } from './firebase/firebase'
 import { CharSheet } from './screens/CharSheet'
 import { Lobby } from './screens/Lobby'
+import { TableView } from './screens/TableView'
 import { salvarTudo, useFichas } from './store/useFichas'
 import { useMesas } from './store/useTables'
-import { TableView } from './screens/TableView'
 
 const KEY = 'ficha-aberta'
 const MESA_KEY = 'mesa-aberta'
@@ -14,14 +14,10 @@ const MESA_KEY = 'mesa-aberta'
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [openId, setOpenId] = useState(() => localStorage.getItem(KEY) ?? '')
-
   const [mesaId, setMesaId] = useState(() => localStorage.getItem(MESA_KEY) ?? '')
-  const mesaExiste = useMesas((s) => mesaId in s.mesas)
-  useEffect(() => localStorage.setItem(MESA_KEY, mesaId), [mesaId])
-
   const pronto = useFichas((s) => s.pronto)
   const exists = useFichas((s) => openId in s.fichas)
-
+  const mesaExiste = useMesas((s) => mesaId in s.mesas)
 
   useEffect(() => onAuthStateChanged(auth, (u) => {
     setUser(u)
@@ -29,11 +25,13 @@ export default function App() {
     useMesas.getState().conectar(u?.uid ?? null)
   }), [])
   useEffect(() => localStorage.setItem(KEY, openId), [openId])
+  useEffect(() => localStorage.setItem(MESA_KEY, mesaId), [mesaId])
 
   async function sair() {
     await salvarTudo()
     await signOut(auth)
     setOpenId('')
+    setMesaId('')
   }
 
   let content
@@ -55,7 +53,10 @@ export default function App() {
   } else {
     content = (
       <>
-        {/* a barra com o nome e o botão Sair continua igual */}
+        <div className="mb-4 flex items-center justify-end gap-3 text-sm">
+          <span>{user.displayName}</span>
+          <button className={botao} onClick={sair}>Sair</button>
+        </div>
         <Lobby onAbrir={setOpenId} onAbrirMesa={setMesaId} />
       </>
     )
