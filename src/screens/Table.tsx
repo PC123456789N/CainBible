@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { botao, botaoPrincipal, Title } from '../components/ui'
 import { auth } from '../firebase/firebase'
-import { formatarCodigo, useMesas } from '../store/useTables'
 import { useFichas } from '../store/useFichas'
+import { formatarCodigo, useMesas } from '../store/useTables'
 
 const campo = 'min-w-0 flex-1 border border-stone-400 bg-transparent px-2 py-1.5'
 const tentar = (p: Promise<unknown>) => p.catch((e: Error) => alert(e.message))
@@ -48,18 +48,18 @@ export function Mesas({ onAbrirMesa }: { onAbrirMesa: (id: string) => void }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {lista.map((m) => {
           const mestre = m.masterIds.includes(uid)
-          const naMesa = Object.values(fichas).filter((f) => meta[f.id]?.tableId === m.id)
+          const naMesa = Object.values(fichas).filter((f) => meta[f.id]?.tableId === m.id && (mestre || meta[f.id].ownerId === uid))
           return (
             <li key={m.id} className="flex flex-col gap-3 border border-l-8 border-red-900 bg-stone-50 p-4">
               <div className="flex-1">
                 <h3 className="font-serif text-lg wrap-break-word">{m.name}</h3>
                 <p className="text-sm text-red-900">{mestre ? 'Você é o mestre' : 'Você é jogador'}</p>
-              
+                <p className="text-sm text-stone-600">{Object.values(m.memberNames).join(', ')}</p>
                 {mestre && <p className="mt-2 text-sm">Código: <b className="tracking-wider">{formatarCodigo(m.id)}</b></p>}
                 <p className="mt-2 text-sm">{mestre ? 'Fichas na mesa' : 'Suas fichas na mesa'}: {naMesa.length}</p>
               </div>
-              <div className="flex flex-wrap justify-center gap-2">
-                <button className={botaoPrincipal} onClick={() => onAbrirMesa(m.id)}>Abrir</button>
+              <div className="flex flex-wrap gap-2">
+                <button className={botaoPrincipal} onClick={() => onAbrirMesa(m.id)}>Abrir mesa</button>
                 {mestre ? (
                   <>
                     <button className={botao} onClick={() => tentar(navigator.clipboard.writeText(formatarCodigo(m.id)))}>Copiar código</button>

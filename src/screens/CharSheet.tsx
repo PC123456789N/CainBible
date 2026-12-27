@@ -2,24 +2,28 @@ import { useState } from 'react'
 import { botao } from '../components/ui'
 import { exportar, lerJson } from '../ficha/arquivo'
 import { novaFicha, type Ficha } from '../ficha/schema'
+import { auth } from '../firebase/firebase'
 import { useFichas } from '../store/useFichas'
+import { useMesas } from '../store/useTables'
 import { AssetsPage } from './sheet/AssetsPage'
 import { CombatPage } from './sheet/CombatPage'
 import { MainPage } from './sheet/MainPage'
 import { StoryPage } from './sheet/StoryPage'
-import { auth } from '../firebase/firebase'
-import { useMesas } from '../store/useTables'
 
 const TABS = [['Ficha', MainPage], ['Combate', CombatPage], ['Posses', AssetsPage], ['História', StoryPage]] as const
 
 export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   const data = useFichas((s) => s.fichas[id])
   const alterar = useFichas((s) => s.alterar)
-
   const meta = useFichas((s) => s.meta[id])
   const mesas = useMesas((s) => s.mesas)
-  const souDono = meta?.ownerId === auth.currentUser?.uid
-  const donoNome = !souDono && meta?.tableId ? mesas[meta.tableId]?.memberNames[meta.ownerId] : ''
+
+  const uid = auth.currentUser?.uid ?? ''
+  const mesaAtual = meta?.tableId ? mesas[meta.tableId] : undefined
+  const souDono = meta?.ownerId === uid
+  const souMestre = !!mesaAtual?.masterIds.includes(uid)
+  const podeEditar = souDono || souMestre
+  const donoNome = !souDono && mesaAtual ? mesaAtual.memberNames[meta.ownerId] : ''
 
   const [tab, setTab] = useState(() => Number(localStorage.getItem(`aba:${id}`)) || 0)
   const Page = TABS[tab][1]
@@ -57,9 +61,20 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
             </select>
           </label>
         )}
+        {souDono && meta?.tableId && (
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-red-900" checked={meta.visivel}
+              onChange={(e) => useFichas.getState().definirVisibilidade(id, e.target.checked).catch(() => alert('Não foi possível mudar a visibilidade.'))} />
+            Visível para os jogadores
+          </label>
+        )}
         <button className={botao} onClick={onVoltar}>Voltar</button>
-        {souDono && (<label className={botao}>Importar<input type="file" accept=".json" className="sr-only" onChange={(e) => importFile(e.target)} /></label>)}
-        {souDono && (<button className={botao} onClick={clear}>Limpar</button>)}
+        {souDono && (
+          <>
+            <label className={botao}>Importar<input type="file" accept=".json" className="sr-only" onChange={(e) => importFile(e.target)} /></label>
+            <button className={botao} onClick={clear}>Limpar</button>
+          </>
+        )}
         <button className={botao} onClick={() => exportar([data], data.cabecalho.nome || 'ficha')}>Exportar</button>
       </header>
 
@@ -70,9 +85,12 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
         ))}
       </nav>
 
-      <div className="mt-3 border-8 border-red-900 bg-amber-50 p-3 sm:p-6">
+      {!podeEditar && (
+        <p className="mt-3 border border-red-900 bg-stone-50 p-2 text-center text-sm">Você está vendo esta ficha em modo leitura.</p>
+      )}
+      <fieldset disabled={!podeEditar} className="mt-3 min-w-0 border-8 border-red-900 bg-amber-50 p-3 sm:p-6 **:disabled:text-stone-900">
         <Page f={data} set={set} />
-      </div>
+      </fieldset>
     </div>
   )
 }

@@ -3,17 +3,18 @@ import { create } from 'zustand'
 import { fichaSchema, novaFicha, novoId, type Ficha } from '../ficha/schema'
 import { db } from '../firebase/firebase'
 
-interface Meta { ownerId: string; tableId: string | null }
+interface Meta { ownerId: string; tableId: string | null; visivel: boolean }
 
 interface Estado {
-  fichas: Record<string, Ficha> // as suas e as das suas mesas, se você for mestre
+  fichas: Record<string, Ficha> // as suas e as que você pode ver nas suas mesas
   meta: Record<string, Meta>
   uid: string | null
   pronto: boolean
   conectar: (uid: string | null) => void
-  observarMesas: (ids: string[]) => void
+  observarMesas: (mesas: { id: string; mestre: boolean }[]) => void
   vincular: (id: string, tableId: string | null) => Promise<void>
   desvincular: (tableId: string, donoId?: string) => Promise<void>
+  definirVisibilidade: (id: string, visivel: boolean) => Promise<void>
   criar: () => string
   duplicar: (id: string) => void
   excluir: (id: string) => void
@@ -28,7 +29,7 @@ const objeto = (v: unknown): v is Obj => typeof v === 'object' && v !== null && 
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const ultimoEnvio = new Map<string, number>()
 const bases = new Map<string, Ficha>() // último estado conhecido do servidor, por ficha
-const escutas = new Map<string, Unsubscribe>() // uma por mesa em que você é mestre
+const escutas = new Map<string, Unsubscribe>() // uma por mesa
 let cancelar: Unsubscribe | undefined
 
 // lista os campos que mudaram, como [caminho, novoValor]; listas são trocadas por inteiro
@@ -56,7 +57,7 @@ function aplicar(raiz: Obj, caminho: string, valor: unknown) {
 }
 
 const falhou = (e: Error) => alert(`Não foi possível salvar: ${e.message}`)
-const gravar = (uid: string, f: Ficha) => setDoc(doc(db, 'Sheets', f.id), { ...f, ownerId: uid, tableId: null }).catch(falhou)
+const gravar = (uid: string, f: Ficha) => setDoc(doc(db, 'Sheets', f.id), { ...f, ownerId: uid, tableId: null, playersCanSee: false }).catch(falhou)
 
 function salvar(id: string) {
   clearTimeout(timers.get(id))
@@ -85,7 +86,7 @@ function receber(snap: QuerySnapshot<DocumentData>, propria: boolean) {
       const id = c.doc.id
       const dados = c.doc.data()
       if (c.type === 'removed') {
-        // numa consulta de mesa, "removida" pode só significar que a ficha saiu da mesa
+        // numa consulta de mesa, "removida" pode só significar que a ficha saiu da mesa ou ficou oculta
         if (propria || meta[id]?.ownerId !== s.uid) {
           delete fichas[id]
           delete meta[id]
@@ -95,7 +96,7 @@ function receber(snap: QuerySnapshot<DocumentData>, propria: boolean) {
       }
       const r = fichaSchema.safeParse({ ...dados, id })
       if (!r.success) return console.error('Ficha inválida', id, r.error)
-      meta[id] = { ownerId: dados.ownerId, tableId: dados.tableId ?? null }
+      meta[id] = { ownerId: dados.ownerId, tableId: dados.tableId ?? null, visivel: dados.playersCanSee === true }
       const local = fichas[id]
       const base = bases.get(id)
       if (timers.has(id) && local && base) {
@@ -134,7 +135,8 @@ export const useFichas = create<Estado>()((set, get) => ({
     )
   },
 
-  observarMesas: (ids) => {
+  observarMesas: (mesas) => {
+    const ids = mesas.map((m) => m.id)
     escutas.forEach((cancela, mesa) => {
       if (ids.includes(mesa)) return
       cancela()
@@ -152,22 +154,30 @@ export const useFichas = create<Estado>()((set, get) => ({
         return { fichas, meta }
       })
     })
-    ids.forEach((mesa) => {
-      if (escutas.has(mesa)) return
-      escutas.set(mesa, onSnapshot(
-        query(collection(db, 'Sheets'), where('tableId', '==', mesa)),
+    mesas.forEach(({ id, mestre }) => {
+      if (escutas.has(id)) return
+      const fichasDb = collection(db, 'Sheets')
+      // o mestre lê todas as fichas da mesa; os jogadores, só as marcadas como visíveis
+      const consulta = mestre
+        ? query(fichasDb, where('tableId', '==', id))
+        : query(fichasDb, where('tableId', '==', id), where('playersCanSee', '==', true))
+      escutas.set(id, onSnapshot(
+        consulta,
         (snap) => receber(snap, false),
-        (e) => console.warn('Sem acesso às fichas da mesa', mesa, e.message),
+        (e) => console.warn('Sem acesso às fichas da mesa', id, e.message),
       ))
     })
   },
 
-  vincular: (id, tableId) => updateDoc(doc(db, 'Sheets', id), { tableId }),
+  // trocar de mesa volta a ficha para "oculta", para ninguém ver sem o dono querer
+  vincular: (id, tableId) => updateDoc(doc(db, 'Sheets', id), { tableId, playersCanSee: false }),
 
   desvincular: async (tableId, donoId) => {
     const alvo = Object.entries(get().meta).filter(([, m]) => m.tableId === tableId && (!donoId || m.ownerId === donoId))
-    await Promise.all(alvo.map(([id]) => updateDoc(doc(db, 'Sheets', id), { tableId: null })))
+    await Promise.all(alvo.map(([id]) => updateDoc(doc(db, 'Sheets', id), { tableId: null, playersCanSee: false })))
   },
+
+  definirVisibilidade: (id, visivel) => updateDoc(doc(db, 'Sheets', id), { playersCanSee: visivel }),
 
   criar: () => get().importar([novaFicha()])[0],
   duplicar: (id) => { get().importar([get().fichas[id]]) },
@@ -206,7 +216,10 @@ export const useFichas = create<Estado>()((set, get) => ({
       const ficha = structuredClone(original)
       if (get().fichas[ficha.id]) ficha.cabecalho.nome += ' (cópia)'
       ficha.id = novoId() // sempre um id novo: o do arquivo pode pertencer a outra conta
-      set((s) => ({ fichas: { ...s.fichas, [ficha.id]: ficha }, meta: { ...s.meta, [ficha.id]: { ownerId: uid, tableId: null } } }))
+      set((s) => ({
+        fichas: { ...s.fichas, [ficha.id]: ficha },
+        meta: { ...s.meta, [ficha.id]: { ownerId: uid, tableId: null, visivel: false } },
+      }))
       bases.set(ficha.id, structuredClone(ficha))
       gravar(uid, ficha)
       return ficha.id

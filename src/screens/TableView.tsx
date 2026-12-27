@@ -12,28 +12,23 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
   const fichas = useFichas((s) => s.fichas)
   const meta = useFichas((s) => s.meta)
   const vincular = useFichas((s) => s.vincular)
+  const definirVisibilidade = useFichas((s) => s.definirVisibilidade)
   const criar = useFichas((s) => s.criar)
   const [sel, setSel] = useState<string[]>([])
   const uid = auth.currentUser?.uid ?? ''
   const mestre = mesa.masterIds.includes(uid)
 
   const naMesa = Object.values(fichas).filter((f) => meta[f.id]?.tableId === id)
-  const proprias = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid)
-  const livres = proprias.filter((f) => !meta[f.id]?.tableId)
+  const livres = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid && !meta[f.id]?.tableId)
   const marcadas = sel.filter((fid) => livres.some((f) => f.id === fid))
   const grupos = mesa.memberIds
     .map((m) => ({ uid: m, nome: mesa.memberNames[m], fichas: naMesa.filter((f) => meta[f.id].ownerId === m) }))
-    .filter((g) => mestre || g.uid === uid) // o jogador só enxerga as próprias fichas
+    .filter((g) => mestre || g.uid === uid || g.fichas.length > 0) // jogador: as suas e as que foram liberadas
 
   const alternar = (fid: string) => setSel((atual) => (atual.includes(fid) ? atual.filter((x) => x !== fid) : [...atual, fid]))
 
   function adicionar() {
     tentar(Promise.all(marcadas.map((fid) => vincular(fid, id))).then(() => setSel([])))
-  }
-
-  function criarParaMesa() {
-    const fichaId = criar()
-    onAbrir(fichaId)
   }
 
   return (
@@ -60,23 +55,42 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
           <div key={g.uid} className="space-y-2">
             <h4 className="text-sm text-red-900">{g.nome}</h4>
             {!g.fichas.length && <p className="text-sm text-stone-600">Nenhuma ficha na mesa.</p>}
-            {g.fichas.map((f) => (
-              <div key={f.id} className="flex flex-wrap items-center gap-2 border border-l-8 border-red-900 bg-stone-50 p-3">
-                <div className="mr-auto">
-                  <b className="font-serif">{f.cabecalho.nome || 'Sem nome'}</b>
-                  <small className="block text-stone-600">{f.cabecalho.cla || 'Clã não definido'}, {f.geracao}ª geração</small>
+            {g.fichas.map((f) => {
+              const podeEditar = mestre || g.uid === uid
+              return (
+                <div key={f.id} className="flex flex-wrap items-center gap-2 border border-l-8 border-red-900 bg-stone-50 p-3">
+                  <div className="mr-auto">
+                    <b className="font-serif">{f.cabecalho.nome || 'Sem nome'}</b>
+                    <small className="block text-stone-600">{f.cabecalho.cla || 'Clã não definido'}, {f.geracao}ª geração</small>
+                    {mestre && g.uid !== uid && (
+                      <small className="block text-stone-600">{meta[f.id].visivel ? 'Visível para os outros jogadores' : 'Só você e o dono veem'}</small>
+                    )}
+                  </div>
+                  {g.uid === uid && (
+                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                      <input type="checkbox" className="size-4 accent-red-900" checked={meta[f.id].visivel}
+                        onChange={(e) => tentar(definirVisibilidade(f.id, e.target.checked))} />
+                      Visível para os jogadores
+                    </label>
+                  )}
+                  <button className={botaoPrincipal} onClick={() => onAbrir(f.id)}>{podeEditar ? 'Abrir' : 'Ver'}</button>
+                  {podeEditar && (
+                    <button className={botao} onClick={() => confirm('Retirar esta ficha da mesa?') && tentar(vincular(f.id, null))}>Retirar</button>
+                  )}
                 </div>
-                <button className={botaoPrincipal} onClick={() => onAbrir(f.id)}>Abrir</button>
-                <button className={botao} onClick={() => confirm('Retirar esta ficha da mesa?') && tentar(vincular(f.id, null))}>Retirar</button>
-              </div>
-            ))}
+              )
+            })}
           </div>
         ))}
       </section>
 
       <section className="space-y-3">
         <h3 className="font-title text-xl">Adicionar uma ficha sua</h3>
-        {!mestre && <p className="text-sm text-stone-600">O mestre poderá ver e editar as fichas que você adicionar.</p>}
+        <p className="text-sm text-stone-600">
+          {mestre
+            ? 'Suas fichas só aparecem para os jogadores se você marcar como visíveis.'
+            : 'O mestre poderá ver e editar as fichas que você adicionar. Os outros jogadores só as veem se você marcar como visíveis.'}
+        </p>
         {livres.length > 0 && <p className="text-sm text-stone-600">Selecione as fichas que você quer levar para esta mesa.</p>}
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -95,17 +109,11 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
             )
           })}
 
-          <button type="button" onClick={criarParaMesa}
+          <button type="button" onClick={() => onAbrir(criar())}
             className={`${cardBase} group items-center justify-center border-2 border-dashed border-red-900 bg-stone-50 text-center hover:bg-amber-50`}>
             <span aria-hidden className="text-3xl leading-none text-red-900 transition-transform group-hover:scale-125 motion-reduce:transition-none">+</span>
             <b className="font-serif text-lg">Criar ficha</b>
-            <small className="text-stone-600">
-              {livres.length
-                ? 'A nova ficha fica fora da mesa até você adicioná-la.'
-                : proprias.length
-                  ? 'Suas fichas já estão em outras mesas, e cada ficha fica em uma mesa só.'
-                  : 'A nova ficha fica fora da mesa até você adicioná-la.'}
-            </small>
+            <small className="text-stone-600">A nova ficha fica fora da mesa até você adicioná-la.</small>
           </button>
         </div>
 

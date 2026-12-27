@@ -44,8 +44,9 @@ export const useMesas = create<Estado>()((set, get) => ({
           })
           return { mesas }
         })
-        const minhas = Object.values(get().mesas).filter((m) => m.masterIds.includes(uid)).map((m) => m.id)
-        useFichas.getState().observarMesas(minhas)
+        // o mestre lê todas as fichas da mesa; os jogadores, só as marcadas como visíveis
+        const todas = Object.values(get().mesas)
+        useFichas.getState().observarMesas(todas.map((m) => ({ id: m.id, mestre: m.masterIds.includes(uid) })))
       },
       (e) => alert(`Não foi possível carregar as mesas: ${e.message}`),
     )
