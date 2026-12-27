@@ -34,7 +34,6 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
   function criarParaMesa() {
     const fichaId = criar()
     onAbrir(fichaId)
-    tentar(vincular(fichaId, id))
   }
 
   return (
@@ -99,13 +98,13 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
           <button type="button" onClick={criarParaMesa}
             className={`${cardBase} group items-center justify-center border-2 border-dashed border-red-900 bg-stone-50 text-center hover:bg-amber-50`}>
             <span aria-hidden className="text-3xl leading-none text-red-900 transition-transform group-hover:scale-125 motion-reduce:transition-none">+</span>
-            <b className="font-serif text-lg">Criar ficha para esta mesa</b>
+            <b className="font-serif text-lg">Criar ficha</b>
             <small className="text-stone-600">
               {livres.length
-                ? 'A nova ficha já entra nesta mesa.'
+                ? 'A nova ficha fica fora da mesa até você adicioná-la.'
                 : proprias.length
                   ? 'Suas fichas já estão em outras mesas, e cada ficha fica em uma mesa só.'
-                  : 'Você ainda não tem fichas. A nova já entra nesta mesa.'}
+                  : 'A nova ficha fica fora da mesa até você adicioná-la.'}
             </small>
           </button>
         </div>
