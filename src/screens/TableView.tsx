@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { botao, botaoPrincipal, Title } from '../components/ui'
+import { botao, botaoPrincipal, Title, SubTitle } from '../components/ui'
 import { auth } from '../firebase/firebase'
 import { useFichas } from '../store/useFichas'
 import { formatarCodigo, useMesas } from '../store/useTables'
@@ -85,7 +85,7 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-title text-xl">Adicionar uma ficha sua</h3>
+        <SubTitle>Adicionar uma ficha sua</SubTitle>
         <p className="text-sm text-stone-600">
           {mestre
             ? 'Suas fichas só aparecem para os jogadores se você marcar como visíveis.'

@@ -13,3 +13,13 @@ export function Title({ children }: { children: ReactNode }) {
     </div>
   )
 }
+
+export function SubTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="flex-1 border-y-2 border-double border-red-900 py-px" />
+      <h2 className="font-serif text-xl">{children}</h2>
+      <span className="flex-1 border-y-2 border-double border-red-900 py-px" />
+    </div>
+  )
+}
