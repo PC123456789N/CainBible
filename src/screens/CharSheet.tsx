@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { botao } from '../components/ui'
 import { Switch } from '../components/switch'
-import { exportar, lerJson } from '../ficha/arquivo'
+import { exportar } from '../ficha/arquivo'
 import { novaFicha, type Ficha } from '../ficha/schema'
 import { auth } from '../firebase/firebase'
 import { useFichas } from '../store/useFichas'
