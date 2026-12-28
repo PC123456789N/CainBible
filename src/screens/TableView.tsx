@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Switch } from '../components/switch'
 import { botao, botaoPrincipal, Title, SubTitle } from '../components/ui'
 import { auth } from '../firebase/firebase'
 import { useFichas } from '../store/useFichas'
 import { formatarCodigo, useMesas } from '../store/useTables'
 
 const tentar = (p: Promise<unknown>) => p.catch(() => alert('Não foi possível concluir. Tente de novo.'))
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 const cardBase = 'flex min-h-28 cursor-pointer flex-col gap-1 p-3 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 motion-reduce:transform-none motion-reduce:transition-none'
 
 export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () => void; onAbrir: (fichaId: string) => void }) {
@@ -16,14 +18,20 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
   const criar = useFichas((s) => s.criar)
   const [sel, setSel] = useState<string[]>([])
   const uid = auth.currentUser?.uid ?? ''
-  const mestre = mesa.masterIds.includes(uid)
+  const eMestre = (m: string) => mesa.masterIds.includes(m)
+  const mestre = eMestre(uid)
 
   const naMesa = Object.values(fichas).filter((f) => meta[f.id]?.tableId === id)
   const livres = Object.values(fichas).filter((f) => meta[f.id]?.ownerId === uid && !meta[f.id]?.tableId)
   const marcadas = sel.filter((fid) => livres.some((f) => f.id === fid))
-  const grupos = mesa.memberIds
-    .map((m) => ({ uid: m, nome: mesa.memberNames[m], fichas: naMesa.filter((f) => meta[f.id].ownerId === m) }))
-    .filter((g) => mestre || g.uid === uid || g.fichas.length > 0) // jogador: as suas e as que foram liberadas
+  const membros = [...mesa.memberIds]
+    .sort((a, b) => Number(eMestre(b)) - Number(eMestre(a))) // o mestre vem primeiro
+    .map((m) => ({
+      uid: m,
+      nome: mesa.memberNames[m] ?? 'Sem nome',
+      mestre: eMestre(m),
+      fichas: naMesa.filter((f) => meta[f.id].ownerId === m),
+    }))
 
   const alternar = (fid: string) => setSel((atual) => (atual.includes(fid) ? atual.filter((x) => x !== fid) : [...atual, fid]))
 
@@ -45,43 +53,74 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
 
       <Title>{mesa.name}</Title>
       <p className="text-center text-sm text-stone-600">
-        {mestre ? 'Você é o mestre. ' : 'Você é jogador. '}
-        Membros: {mesa.memberIds.map((m) => mesa.memberNames[m] + (mesa.masterIds.includes(m) ? ' (mestre)' : '')).join(', ')}
+        {mestre ? 'Você é o mestre' : 'Você é jogador'} · {plural(mesa.memberIds.length, 'membro', 'membros')}
       </p>
 
       <section className="space-y-4">
-        <h3 className="font-title text-xl">Fichas na mesa</h3>
-        {grupos.map((g) => (
-          <div key={g.uid} className="space-y-2">
-            <h4 className="text-sm text-red-900">{g.nome}</h4>
-            {!g.fichas.length && <p className="text-sm text-stone-600">Nenhuma ficha na mesa.</p>}
-            {g.fichas.map((f) => {
-              const podeEditar = mestre || g.uid === uid
-              return (
-                <div key={f.id} className="flex flex-wrap items-center gap-2 border border-l-8 border-red-900 bg-stone-50 p-3">
-                  <div className="mr-auto">
-                    <b className="font-serif">{f.cabecalho.nome || 'Sem nome'}</b>
-                    <small className="block text-stone-600">{f.cabecalho.cla || 'Clã não definido'}, {f.geracao}ª geração</small>
-                    {mestre && g.uid !== uid && (
-                      <small className="block text-stone-600">{meta[f.id].visivel ? 'Visível para os outros jogadores' : 'Só você e o dono veem'}</small>
+        <Title>Membros e fichas</Title>
+        <ul className="grid items-start gap-4 lg:grid-cols-2">
+          {membros.map((g) => {
+            const eu = g.uid === uid
+            const podeEditar = mestre || eu
+            const n = g.fichas.length
+            return (
+              <li key={g.uid} className={`border border-l-8 border-red-900 ${eu ? 'bg-amber-50' : 'bg-stone-50'}`}>
+                <div className="flex items-center gap-3 border-b border-stone-300 p-3">
+                  <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full font-title text-xl text-amber-50 ${g.mestre ? 'bg-red-900' : 'bg-stone-700'}`}>
+                    {g.nome.trim().charAt(0).toUpperCase() || '?'}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <b className="font-serif text-lg wrap-break-word">{g.nome}</b>
+                      <span className={`px-1.5 py-0.5 text-xs font-semibold tracking-wide uppercase ${g.mestre ? 'bg-red-900 text-amber-50' : 'border border-stone-600 text-stone-700'}`}>
+                        {g.mestre ? 'Mestre' : 'Jogador'}
+                      </span>
+                      {eu && <span className="text-xs text-red-900">Você</span>}
+                    </p>
+                    {(podeEditar || n > 0) && (
+                      <small className="text-stone-600">
+                        {podeEditar ? plural(n, 'ficha', 'fichas') : plural(n, 'ficha visível', 'fichas visíveis')}
+                      </small>
                     )}
                   </div>
-                  {g.uid === uid && (
-                    <label className="flex cursor-pointer items-center gap-2 text-sm">
-                      <input type="checkbox" className="size-4 accent-red-900" checked={meta[f.id].visivel}
-                        onChange={(e) => tentar(definirVisibilidade(f.id, e.target.checked))} />
-                      Visível para os jogadores
-                    </label>
-                  )}
-                  <button className={botaoPrincipal} onClick={() => onAbrir(f.id)}>{podeEditar ? 'Abrir' : 'Ver'}</button>
-                  {podeEditar && (
-                    <button className={botao} onClick={() => confirm('Retirar esta ficha da mesa?') && tentar(vincular(f.id, null))}>Retirar</button>
-                  )}
                 </div>
-              )
-            })}
-          </div>
-        ))}
+
+                <div className="space-y-2 p-3">
+                  {!n && (
+                    <p className="text-sm text-stone-600">
+                      {eu ? 'Você ainda não adicionou fichas a esta mesa.' : mestre ? 'Nenhuma ficha na mesa.' : 'Nenhuma ficha visível para você.'}
+                    </p>
+                  )}
+                  {g.fichas.map((f) => (
+                    <div key={f.id} className="space-y-2 border border-stone-300 bg-amber-50 p-3">
+                      <div className="flex flex-wrap items-start gap-2">
+                        <div className="mr-auto min-w-0">
+                          <b className="font-serif wrap-break-word">{f.cabecalho.nome || 'Sem nome'}</b>
+                          <small className="block text-stone-600">{f.cabecalho.cla || 'Clã não definido'}, {f.geracao}ª geração</small>
+                        </div>
+                        {mestre && !eu && (
+                          <span className={`px-1.5 py-0.5 text-xs ${meta[f.id].visivel ? 'border border-red-900 text-red-900' : 'bg-stone-200 text-stone-700'}`}>
+                            {meta[f.id].visivel ? 'Visível para os jogadores' : 'Só você e o jogador veem'}
+                          </span>
+                        )}
+                      </div>
+                      {eu && (
+                        <Switch label="Visível para os jogadores" checked={meta[f.id].visivel}
+                          onChange={(v) => tentar(definirVisibilidade(f.id, v))} />
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button className={botaoPrincipal} onClick={() => onAbrir(f.id)}>{podeEditar ? 'Abrir' : 'Ver'}</button>
+                        {podeEditar && (
+                          <button className={botao} onClick={() => confirm('Retirar esta ficha da mesa?') && tentar(vincular(f.id, null))}>Retirar</button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
       <section className="space-y-3">

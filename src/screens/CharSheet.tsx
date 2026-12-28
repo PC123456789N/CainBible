@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { botao } from '../components/ui'
+import { Switch } from '../components/switch'
 import { exportar, lerJson } from '../ficha/arquivo'
 import { novaFicha, type Ficha } from '../ficha/schema'
 import { auth } from '../firebase/firebase'
@@ -29,18 +30,6 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
   const Page = TABS[tab][1]
   const set = (fn: (f: Ficha) => void) => alterar(id, fn)
 
-  async function importFile(input: HTMLInputElement) {
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) return
-    try {
-      const [first] = lerJson(await file.text())
-      if (confirm('Substituir os dados desta ficha pelos do arquivo?')) set((f) => { Object.assign(f, first, { id }) })
-    } catch (e) {
-      alert((e as Error).message)
-    }
-  }
-
   function clear() {
     if (confirm('Limpar todos os campos? Isso não pode ser desfeito.')) set((f) => { Object.assign(f, novaFicha(''), { id }) })
   }
@@ -62,16 +51,20 @@ export function CharSheet({ id, onVoltar }: { id: string; onVoltar: () => void }
           </label>
         )}
         {souDono && meta?.tableId && (
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-red-900" checked={meta.visivel}
-              onChange={(e) => useFichas.getState().definirVisibilidade(id, e.target.checked).catch(() => alert('Não foi possível mudar a visibilidade.'))} />
-            Visível para os jogadores
-          </label>
+          <div>
+            <Switch
+              checked={meta.visivel}
+              label="Visível para os jogadores"
+              onChange={(v) =>
+                useFichas.getState().definirVisibilidade(id, v)
+                  .catch(() => alert('Não foi possível mudar a visibilidade.'))
+              }
+            />
+          </div>
         )}
         <button className={botao} onClick={onVoltar}>Voltar</button>
         {souDono && (
           <>
-            <label className={botao}>Importar<input type="file" accept=".json" className="sr-only" onChange={(e) => importFile(e.target)} /></label>
             <button className={botao} onClick={clear}>Limpar</button>
           </>
         )}
