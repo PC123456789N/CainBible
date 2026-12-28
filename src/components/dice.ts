@@ -9,6 +9,8 @@ export interface Rolagem {
   dados: Dado[]
   fixo: number
   quando: number // milissegundos
+  mesa?: string | null // só nas rolagens locais: em que mesa estava quando rolou
+  privada?: boolean // só nas locais: rolada dentro de uma mesa, mas só para si
 }
 
 const FORMATO = 'Use o formato 1d10, 2d6+3 ou 1d20-1.'

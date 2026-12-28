@@ -5,20 +5,30 @@ import { auth, db } from '../firebase/firebase'
 import { useMesas } from '../store/useTables'
 import { botaoPrincipal } from '../components/ui'
 import { rolarExpressao, total, type Dado, type Rolagem } from '../components/dice'
+import { Switch } from '../components/switch'
 
-// agrupa os dados seguidos do mesmo tipo, para mostrar "d10 [7] [3]  d4 [2]"
-const agrupar = (dados: Dado[]) =>
-  dados.reduce<{ lados: number; valores: number[] }[]>((acc, d) => {
-    const ultimo = acc[acc.length - 1]
-    if (ultimo && ultimo.lados === d.lados) ultimo.valores.push(d.valor)
-    else acc.push({ lados: d.lados, valores: [d.valor] })
-    return acc
-  }, [])
+const PUBLICA_KEY = 'dados-publica'
+const ORDENAR_KEY = 'dados-ordenar'
+
+// agrupa os dados do mesmo tipo; com "ordenar", junta todos do mesmo tipo e põe do maior para o menor
+function agrupar(dados: Dado[], ordenar: boolean) {
+  const grupos: { lados: number; valores: number[] }[] = []
+  for (const d of dados) {
+    const ultimo = grupos[grupos.length - 1]
+    const alvo = ordenar ? grupos.find((g) => g.lados === d.lados) : ultimo?.lados === d.lados ? ultimo : undefined
+    if (alvo) alvo.valores.push(d.valor)
+    else grupos.push({ lados: d.lados, valores: [d.valor] })
+  }
+  if (ordenar) grupos.forEach((g) => g.valores.sort((a, b) => b - a))
+  return grupos
+}
 
 export function DiceRoller({ tableId, personagem }: { tableId: string | null; personagem: string }) {
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
+  const [publica, setPublica] = useState(() => localStorage.getItem(PUBLICA_KEY) !== 'false')
+  const [ordenar, setOrdenar] = useState(() => localStorage.getItem(ORDENAR_KEY) === 'true')
   const [locais, setLocais] = useState<Rolagem[]>([]) // só nesta aba: o F5 apaga
   const [remotas, setRemotas] = useState<Rolagem[]>([])
   const [vista, setVista] = useState(0)
@@ -49,11 +59,23 @@ export function DiceRoller({ tableId, personagem }: { tableId: string | null; pe
     )
   }, [tableId])
 
-  const mensagens = tableId ? remotas : locais
+  // rolagens locais só aparecem no lugar onde foram feitas: na mesma mesa, ou fora de mesa
+  const locaisAqui = locais.filter((r) => (r.mesa ?? null) === tableId)
+  const mensagens = tableId ? [...remotas, ...locaisAqui].sort((a, b) => a.quando - b.quando) : locaisAqui
   useEffect(() => { if (aberto) setVista(Math.max(0, ...remotas.map((r) => r.quando))) }, [aberto, remotas])
   useEffect(() => { if (aberto) fim.current?.scrollIntoView({ block: 'end' }) }, [aberto, mensagens.length])
 
   const naoLidas = aberto ? 0 : remotas.filter((r) => r.quando > vista && r.uid !== uid).length
+
+  function mudarPublica(valor: boolean) {
+    setPublica(valor)
+    localStorage.setItem(PUBLICA_KEY, String(valor))
+  }
+
+  function mudarOrdenar(valor: boolean) {
+    setOrdenar(valor)
+    localStorage.setItem(ORDENAR_KEY, String(valor))
+  }
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -61,11 +83,11 @@ export function DiceRoller({ tableId, personagem }: { tableId: string | null; pe
     if ('erro' in r) return setErro(r.erro)
     setErro('')
     const base = { uid, nome: user?.displayName || 'Jogador', personagem, ...r }
-    if (tableId) {
+    if (tableId && publica) {
       addDoc(collection(db, 'Tables', tableId, 'Rolls'), { ...base, createdAt: serverTimestamp() })
         .catch(() => setErro('Não foi possível enviar a rolagem para a mesa.'))
     } else {
-      setLocais((l) => [...l.slice(-49), { ...base, id: novoId(), quando: Date.now() }])
+      setLocais((l) => [...l.slice(-99), { ...base, id: novoId(), quando: Date.now(), mesa: tableId, privada: !!tableId }])
     }
     setTexto('')
   }
@@ -92,37 +114,58 @@ export function DiceRoller({ tableId, personagem }: { tableId: string | null; pe
         </header>
 
         <div role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto p-3">
-          {!mensagens.length && <p className="text-sm text-stone-600">Nenhuma rolagem ainda. Digite algo como 1d10+5 e aperte Rolar.</p>}
-          {mensagens.map((r) => (
-            <div key={r.id} className={`border p-2 text-sm ${r.uid === uid ? 'border-red-900 bg-amber-100' : 'border-stone-300 bg-stone-50'}`}>
-              <p className="text-xs text-stone-600">
-                {r.nome}{r.personagem && ` (${r.personagem})`} · {new Date(r.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-              </p>
-              <p className="font-semibold">{r.expressao}</p>
-              <div className="my-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                {agrupar(r.dados).map((g, i) => (
-                  <span key={i} className="flex flex-wrap items-center gap-1">
-                    <span className="text-xs text-stone-600">d{g.lados}</span>
-                    {g.valores.map((v, j) => (
-                      <span key={j} className="flex min-w-7 items-center justify-center border border-stone-900 bg-amber-50 px-1 py-0.5 font-semibold">{v}</span>
-                    ))}
+          {!mensagens.length && <p className="text-sm text-stone-600 text-center">Nenhum dado foi rolado.</p>}
+          {mensagens.map((r) => {
+            const oculta = !!r.privada
+            const caixa = oculta
+              ? 'border-2 border-dashed border-stone-500 bg-stone-200'
+              : r.uid === uid
+                ? 'border border-red-900 bg-amber-100'
+                : 'border border-stone-300 bg-stone-50'
+            return (
+              <div key={r.id} className={`p-2 text-sm ${caixa}`}>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-600">
+                  {oculta && <span className="bg-stone-600 px-1.5 py-0.5 font-semibold tracking-wide text-amber-50 uppercase">Oculta</span>}
+                  <span>
+                    {r.nome}{r.personagem && ` (${r.personagem})`} · {new Date(r.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    {oculta && ' · só você vê'}
                   </span>
-                ))}
-                {r.fixo !== 0 && <span className="text-stone-600">{r.fixo > 0 ? '+' : '−'}{Math.abs(r.fixo)}</span>}
+                </p>
+                <p className="font-semibold">{r.expressao}</p>
+                <div className="my-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {agrupar(r.dados, ordenar).map((g, i) => (
+                    <span key={i} className="flex flex-wrap items-center gap-1">
+                      <span className="text-xs text-stone-600">d{g.lados}</span>
+                      {g.valores.map((v, j) => (
+                        <span key={j} className={`flex min-w-7 items-center justify-center border px-1 py-0.5 font-semibold ${oculta ? 'border-dashed border-stone-600 bg-stone-100' : 'border-stone-900 bg-amber-50'}`}>{v}</span>
+                      ))}
+                    </span>
+                  ))}
+                  {r.fixo !== 0 && <span className="text-stone-600">{r.fixo > 0 ? '+' : '−'}{Math.abs(r.fixo)}</span>}
+                </div>
+                <p className="text-base font-semibold">Total: {total(r)}</p>
               </div>
-              <p className="text-base font-semibold">Total: {total(r)}</p>
-            </div>
-          ))}
+            )
+          })}
           <div ref={fim} />
         </div>
 
         <form onSubmit={enviar} className="space-y-2 border-t border-stone-300 p-3">
           {erro && <p role="alert" className="text-sm text-red-900">{erro}</p>}
+          {tableId && (
+            <div>
+              <Switch label="Mostrar rolagens a mesa" checked={publica} onChange={mudarPublica} />
+              {!publica && <p className="mt-1 text-xs text-stone-600">Com o botão desligado, as rolagens não são salvas.</p>}
+            </div>
+          )}
           <div className="flex gap-2">
             <input aria-label="Rolagem, por exemplo 1d10+5" placeholder="Ex.: 1d10+5" autoComplete="off" autoCapitalize="none" spellCheck={false}
               className="min-w-0 flex-1 border border-stone-400 bg-transparent px-2 py-1.5" value={texto} onChange={(e) => setTexto(e.target.value)} />
             <button className={botaoPrincipal}>Rolar</button>
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <Switch label="Ordem decrescente" checked={ordenar} onChange={mudarOrdenar} />
+          </label>
           <p className="text-xs text-stone-600">Exemplos: 1d10, 2d6+3, 1d20-1, 1d8+1d4+2</p>
         </form>
       </aside>
