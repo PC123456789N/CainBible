@@ -1,4 +1,4 @@
-import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, onSnapshot, query, setDoc, updateDoc, where, type Unsubscribe } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, query, setDoc, updateDoc, where, writeBatch, type Unsubscribe } from 'firebase/firestore'
 import { create } from 'zustand'
 import { auth, db } from '../firebase/firebase'
 import { useFichas } from './useFichas'
@@ -23,6 +23,18 @@ interface Estado {
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem I, L, O, 0 e 1
 const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => ALFABETO[b % ALFABETO.length]).join('')
 export const formatarCodigo = (c: string) => `${c.slice(0, 5)}-${c.slice(5)}`
+
+// o Firestore não apaga subcoleções sozinho: apagamos o chat da mesa em lotes
+async function apagarRolagens(mesaId: string) {
+  const rolagens = collection(db, 'Tables', mesaId, 'Rolls')
+  for (;;) {
+    const snap = await getDocs(query(rolagens, limit(400)))
+    if (snap.empty) return
+    const lote = writeBatch(db)
+    snap.docs.forEach((d) => lote.delete(d.ref))
+    await lote.commit()
+  }
+}
 
 let cancelar: Unsubscribe | undefined
 
@@ -103,6 +115,7 @@ export const useMesas = create<Estado>()((set, get) => ({
   excluir: async (id) => {
     await useFichas.getState().desvincular(id)
     try {
+      await apagarRolagens(id) // antes da mesa, porque as regras consultam a mesa para saber quem é o mestre
       await deleteDoc(doc(db, 'Tables', id))
     } catch {
       throw new Error('Não foi possível excluir a mesa.')

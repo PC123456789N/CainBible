@@ -1,5 +1,6 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
 import { useEffect, useState } from 'react'
+import { DiceRoller } from './screens/DiceRoller'
 import { botao, botaoPrincipal } from './components/ui'
 import { auth, googleProvider } from './firebase/firebase'
 import { CharSheet } from './screens/CharSheet'
@@ -17,7 +18,13 @@ export default function App() {
   const [mesaId, setMesaId] = useState(() => localStorage.getItem(MESA_KEY) ?? '')
   const pronto = useFichas((s) => s.pronto)
   const exists = useFichas((s) => openId in s.fichas)
+  const fichaAberta = useFichas((s) => s.fichas[openId])
+  const metaAberta = useFichas((s) => s.meta[openId])
   const mesaExiste = useMesas((s) => mesaId in s.mesas)
+
+  // onde a rolagem vai parar: na mesa da ficha aberta, na mesa aberta, ou só na tela do usuário
+  const tableId = exists ? (metaAberta?.tableId ?? null) : mesaExiste ? mesaId : null
+  const personagem = exists && metaAberta?.ownerId === user?.uid ? (fichaAberta?.cabecalho.nome ?? '') : ''
 
   useEffect(() => onAuthStateChanged(auth, (u) => {
     setUser(u)
@@ -63,8 +70,9 @@ export default function App() {
   }
 
   return (
-    <main className="min-h-screen bg-stone-100 p-4 text-stone-900 sm:p-8">
+    <main className="min-h-screen bg-stone-100 p-4 pr-12 text-stone-900 sm:p-8 sm:pr-12">
       <div className="mx-auto max-w-5xl">{content}</div>
+      {user && pronto && <DiceRoller tableId={tableId} personagem={personagem} />}
     </main>
   )
 }
