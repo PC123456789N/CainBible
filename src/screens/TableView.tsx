@@ -58,7 +58,7 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
       </p>
 
       <section className="space-y-4">
-        <Title>Membros e fichas</Title>
+        <SubTitle>Fichas</SubTitle>
         <ul className="grid items-start gap-4 lg:grid-cols-3">
           {membros.map((g) => {
             const eu = g.uid === uid
