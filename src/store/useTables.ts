@@ -9,6 +9,7 @@ export interface Mesa {
   masterIds: string[]
   memberIds: string[]
   memberNames: Record<string, string>
+  memberPhotos?: Record<string, string>
 }
 
 interface Estado {
@@ -24,16 +25,29 @@ const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem I, L, O, 0 e 1
 const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => ALFABETO[b % ALFABETO.length]).join('')
 export const formatarCodigo = (c: string) => `${c.slice(0, 5)}-${c.slice(5)}`
 
-// o Firestore não apaga subcoleções sozinho: apagamos o chat da mesa em lotes
-async function apagarRolagens(mesaId: string) {
-  const rolagens = collection(db, 'Tables', mesaId, 'Rolls')
+// o Firestore não apaga subcoleções sozinho: apagamos o chat e a presença da mesa em lotes
+async function apagarSubcolecao(mesaId: string, nome: 'Rolls' | 'Presence') {
+  const colecao = collection(db, 'Tables', mesaId, nome)
   for (;;) {
-    const snap = await getDocs(query(rolagens, limit(400)))
+    const snap = await getDocs(query(colecao, limit(400)))
     if (snap.empty) return
     const lote = writeBatch(db)
     snap.docs.forEach((d) => lote.delete(d.ref))
     await lote.commit()
   }
+}
+
+// grava a sua foto nas mesas em que ela ainda não está (uma tentativa por mesa, por sessão)
+const fotoTentada = new Set<string>()
+function sincronizarFoto(mesas: Mesa[]) {
+  const user = auth.currentUser
+  if (!user?.photoURL) return
+  const foto = user.photoURL
+  mesas.forEach((m) => {
+    if (m.memberPhotos?.[user.uid] === foto || fotoTentada.has(m.id)) return
+    fotoTentada.add(m.id)
+    updateDoc(doc(db, 'Tables', m.id), { [`memberPhotos.${user.uid}`]: foto }).catch(() => {})
+  })
 }
 
 let cancelar: Unsubscribe | undefined
@@ -56,9 +70,10 @@ export const useMesas = create<Estado>()((set, get) => ({
           })
           return { mesas }
         })
-        // o mestre lê todas as fichas da mesa; os jogadores, só as marcadas como visíveis
         const todas = Object.values(get().mesas)
+        // o mestre lê todas as fichas da mesa; os jogadores, só as marcadas como visíveis
         useFichas.getState().observarMesas(todas.map((m) => ({ id: m.id, mestre: m.masterIds.includes(uid) })))
+        sincronizarFoto(todas)
       },
       (e) => alert(`Não foi possível carregar as mesas: ${e.message}`),
     )
@@ -72,6 +87,7 @@ export const useMesas = create<Estado>()((set, get) => ({
       masterIds: [user.uid],
       memberIds: [user.uid],
       memberNames: { [user.uid]: user.displayName || 'Mestre' },
+      ...(user.photoURL ? { memberPhotos: { [user.uid]: user.photoURL } } : {}),
     }
     for (let tentativa = 0; tentativa < 3; tentativa++) {
       const id = novoCodigo() // se o código já existir, a regra recusa e sorteamos outro
@@ -92,6 +108,7 @@ export const useMesas = create<Estado>()((set, get) => ({
       await updateDoc(doc(db, 'Tables', codigo), {
         memberIds: arrayUnion(user.uid),
         [`memberNames.${user.uid}`]: user.displayName || 'Jogador',
+        ...(user.photoURL ? { [`memberPhotos.${user.uid}`]: user.photoURL } : {}),
       })
     } catch {
       throw new Error('Não foi possível entrar. Confira o código.')
@@ -106,6 +123,7 @@ export const useMesas = create<Estado>()((set, get) => ({
       await updateDoc(doc(db, 'Tables', id), {
         memberIds: arrayRemove(user.uid),
         [`memberNames.${user.uid}`]: deleteField(),
+        [`memberPhotos.${user.uid}`]: deleteField(),
       })
     } catch {
       throw new Error('Não foi possível sair da mesa.')
@@ -115,7 +133,7 @@ export const useMesas = create<Estado>()((set, get) => ({
   excluir: async (id) => {
     await useFichas.getState().desvincular(id)
     try {
-      await apagarRolagens(id) // antes da mesa, porque as regras consultam a mesa para saber quem é o mestre
+      await apagarSubcolecao(id, 'Rolls') // antes da mesa, porque as regras consultam a mesa para saber quem é o mestre
       await deleteDoc(doc(db, 'Tables', id))
     } catch {
       throw new Error('Não foi possível excluir a mesa.')

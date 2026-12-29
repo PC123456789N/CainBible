@@ -8,6 +8,7 @@ import { Lobby } from './screens/Lobby'
 import { TableView } from './screens/TableView'
 import { salvarTudo, useFichas } from './store/useFichas'
 import { useMesas } from './store/useTables'
+import { MembersPanel } from './screens/MembersPanel'
 
 const KEY = 'ficha-aberta'
 const MESA_KEY = 'mesa-aberta'
@@ -70,8 +71,9 @@ export default function App() {
   }
 
   return (
-    <main className="min-h-screen bg-stone-100 p-4 pr-12 text-stone-900 sm:p-8 sm:pr-12">
+    <main className="min-h-screen bg-stone-100 p-4 px-12 text-stone-900 sm:p-8 sm:px-12">
       <div className="mx-auto max-w-5xl">{content}</div>
+      {user && pronto && <MembersPanel tableId={tableId} />}
       {user && pronto && <DiceRoller tableId={tableId} personagem={personagem} />}
     </main>
   )

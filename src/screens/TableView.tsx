@@ -4,6 +4,7 @@ import { botao, botaoPrincipal, Title, SubTitle } from '../components/ui'
 import { auth } from '../firebase/firebase'
 import { useFichas } from '../store/useFichas'
 import { formatarCodigo, useMesas } from '../store/useTables'
+import { Avatar } from '../components/avatar'
 
 const tentar = (p: Promise<unknown>) => p.catch(() => alert('Não foi possível concluir. Tente de novo.'))
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
@@ -58,7 +59,7 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
 
       <section className="space-y-4">
         <Title>Membros e fichas</Title>
-        <ul className="grid items-start gap-4 lg:grid-cols-2">
+        <ul className="grid items-start gap-4 lg:grid-cols-3">
           {membros.map((g) => {
             const eu = g.uid === uid
             const podeEditar = mestre || eu
@@ -66,9 +67,7 @@ export function TableView({ id, onVoltar, onAbrir }: { id: string; onVoltar: () 
             return (
               <li key={g.uid} className={`border border-l-8 border-red-900 ${eu ? 'bg-amber-50' : 'bg-stone-50'}`}>
                 <div className="flex items-center gap-3 border-b border-stone-300 p-3">
-                  <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full font-title text-xl text-amber-50 ${g.mestre ? 'bg-red-900' : 'bg-stone-700'}`}>
-                    {g.nome.trim().charAt(0).toUpperCase() || '?'}
-                  </span>
+                  <Avatar nome={g.nome} foto={mesa.memberPhotos?.[g.uid]} mestre={g.mestre} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <b className="font-serif text-lg wrap-break-word">{g.nome}</b>
