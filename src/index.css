@@ -5,3 +5,8 @@
   --font-serif: 'EB Garamond', Georgia, serif;
   --font-title: 'IM Fell English', Georgia, serif;
 }
+
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}

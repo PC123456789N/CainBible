@@ -1,23 +1,27 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useContext, useState, useEffect, useRef, type ReactNode } from 'react'
 import { novoId, type Ficha } from '../ficha/schema'
 import { botao, Title } from './ui'
+import { Impressao } from './impressao'
 
 export type PageProps = { f: Ficha; set: (fn: (f: Ficha) => void) => void }
 export const line = 'w-full min-w-0 border-b border-stone-900 bg-transparent py-1'
 
 export function Section({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
+  const imprimindo = useContext(Impressao)
   const key = `secao:${title}`
   const [open, setOpen] = useState(() => localStorage.getItem(key) !== 'false')
 
   return (
-    <details open={open} className={`group ${className}`}
+    <details open={imprimindo || open} className={`group ${className}`}
       onToggle={(e) => {
+        if (imprimindo) return // na captura, tudo abre sem mexer nas suas preferências
         setOpen(e.currentTarget.open)
         localStorage.setItem(key, String(e.currentTarget.open))
       }}>
       <summary className="cursor-pointer list-none select-none focus-visible:outline-2 focus-visible:outline-red-700 [&::-webkit-details-marker]:hidden">
         <Title>
-          {title} <span aria-hidden className="inline-block text-red-900 transition-transform group-not-open:-rotate-90">▾</span>
+          {title}{' '}
+          {!imprimindo && <span aria-hidden className="inline-block text-red-900 transition-transform group-not-open:-rotate-90">▾</span>}
         </Title>
       </summary>
       <div className="space-y-2 pt-2">{children}</div>
@@ -47,10 +51,12 @@ export const Field = ({ label, value, onChange }: { label: string; value: string
 )
 
 export function Area({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
+  const imprimindo = useContext(Impressao)
   const ref = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    const el = ref.current!
+    const el = ref.current
+    if (!el) return
     const key = `altura:${label}`
     el.style.height = localStorage.getItem(key) ?? ''
     // o navegador só preenche style.height quando o usuário redimensiona
@@ -60,6 +66,11 @@ export function Area({ label, value, onChange, rows = 3 }: { label: string; valu
     observer.observe(el)
     return () => observer.disconnect()
   }, [label])
+
+  // na impressão, texto corrido: uma caixa de texto cortaria o que passa da altura
+  if (imprimindo) {
+    return <div aria-label={label} className="min-h-12 border border-stone-400 p-2 wrap-break-word whitespace-pre-wrap">{value}</div>
+  }
 
   return (
     <textarea ref={ref} aria-label={label} rows={rows} value={value} onChange={(e) => onChange(e.target.value)}
@@ -116,8 +127,8 @@ export function Table<T extends { id: string }>({ columns, items, min, blank, on
           ))}
         </tbody>
       </table>
-      {addable && (
-        <button type="button" className={`${botao} mt-2`}
+      {addable && !useContext(Impressao) && (
+        <button type="button" className={`${botao} mt-2 print:hidden`}
           onClick={() => onChange(edit(items, Math.max(items.length, min), blank, {}))}>Adicionar linha</button>
       )}
     </div>
